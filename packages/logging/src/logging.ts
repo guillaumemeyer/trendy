@@ -1,11 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { isDevelopment, logFileTransportEnabled, logLevel } from "@trendy/configuration";
 import pino from "pino";
-import {
-  isDevelopment,
-  logFileTransportEnabled,
-  logLevel,
-} from "@trendy/configuration";
 
 async function ensureLogsDirectory(): Promise<string> {
   const logsDir = join(process.cwd(), "logs");
@@ -30,10 +26,7 @@ async function createLogger(): Promise<pino.Logger> {
 
     if (logFileTransportEnabled) {
       const logsDir = await ensureLogsDirectory();
-      const logFilePath = join(
-        logsDir,
-        `app-${new Date().toISOString().split("T")[0]}.log`,
-      );
+      const logFilePath = join(logsDir, `app-${new Date().toISOString().split("T")[0]}.log`);
       targets.push({
         target: "pino/file",
         level: logLevel,

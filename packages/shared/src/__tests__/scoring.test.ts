@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
-  DEFAULT_SCORING_WEIGHTS,
+  breakEvenUnits,
   bucketLifecycle,
   bucketPotential,
-  breakEvenUnits,
   computeRiskScore,
   computeTotalScore,
+  DEFAULT_SCORING_WEIGHTS,
   evaluateUnitEconomics,
   isFastTrack,
   riskFlag,
@@ -26,8 +26,17 @@ describe("computeTotalScore (weighted sum, PRD §4.2)", () => {
 
   test("weights are customizable from settings", () => {
     const dims = { velocity: 10, sensitivity: 0, competition: 0, sustainability: 0 };
-    expect(computeTotalScore(dims, { velocity: 1, sensitivity: 0, competition: 0, sustainability: 0 })).toBe(10);
-    expect(computeTotalScore(dims, { velocity: 0.5, sensitivity: 0.5, competition: 0, sustainability: 0 })).toBe(5);
+    expect(
+      computeTotalScore(dims, { velocity: 1, sensitivity: 0, competition: 0, sustainability: 0 }),
+    ).toBe(10);
+    expect(
+      computeTotalScore(dims, {
+        velocity: 0.5,
+        sensitivity: 0.5,
+        competition: 0,
+        sustainability: 0,
+      }),
+    ).toBe(5);
   });
 
   test("clamps to 10 when all dimensions are maxed", () => {

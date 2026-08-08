@@ -1,9 +1,9 @@
-import {
-  type Evaluation,
-  type Lifecycle,
-  type PotentialBucket,
-  type RiskCategory,
-  type ScoringWeights,
+import type {
+  Evaluation,
+  Lifecycle,
+  PotentialBucket,
+  RiskCategory,
+  ScoringWeights,
 } from "./schemas.js";
 
 // ─── Dimension & risk score containers ───────────────────────────────────────
@@ -32,8 +32,7 @@ export const DEFAULT_SCORING_WEIGHTS: ScoringWeights = {
   sustainability: 0.2,
 };
 
-const clamp = (value: number, min = 0, max = 10): number =>
-  Math.min(max, Math.max(min, value));
+const clamp = (value: number, min = 0, max = 10): number => Math.min(max, Math.max(min, value));
 
 /**
  * Global score = weighted sum of the dimension scores, clamped to 0–10.
@@ -53,13 +52,7 @@ export function computeTotalScore(
 
 /** Global risk score = max of the per-category risk scores (PRD §4.2). */
 export function computeRiskScore(risks: RiskScores): number {
-  return Math.max(
-    risks.copyright,
-    risks.political,
-    risks.adult,
-    risks.health,
-    risks.sensitivity,
-  );
+  return Math.max(risks.copyright, risks.political, risks.adult, risks.health, risks.sensitivity);
 }
 
 export const RISK_CATEGORY_LIST: readonly RiskCategory[] = [
@@ -148,8 +141,7 @@ export function evaluateUnitEconomics({
       `product+shipping ${productPlusShipping} > $${UNIT_ECONOMICS.maxProductPlusShipping}`,
     );
   }
-  const netMargin =
-    (price - productCost - shippingCost - stripeFee(price)) / price;
+  const netMargin = (price - productCost - shippingCost - stripeFee(price)) / price;
   if (netMargin < UNIT_ECONOMICS.minNetMargin) {
     violations.push(`net margin ${netMargin.toFixed(3)} < ${UNIT_ECONOMICS.minNetMargin}`);
   }
@@ -161,10 +153,7 @@ export function evaluateUnitEconomics({
 }
 
 /** Break-even ≈ `UNIT_ECONOMICS.breakEvenUnits` units per store. */
-export function breakEvenUnits(
-  storeBuildCost: number,
-  marginPerUnit: number,
-): number {
+export function breakEvenUnits(storeBuildCost: number, marginPerUnit: number): number {
   if (marginPerUnit <= 0) return Number.POSITIVE_INFINITY;
   return Math.ceil(storeBuildCost / marginPerUnit);
 }

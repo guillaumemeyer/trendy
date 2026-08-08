@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  buildSourceRef,
-  clusterSignals,
-  deriveTrendTitle,
-  normalizeTitle,
-} from "../clustering.js";
+import { buildSourceRef, clusterSignals, deriveTrendTitle, normalizeTitle } from "../clustering.js";
 import { isReservedSlug, slugify, validateStoreSlug } from "../slug.js";
 
 describe("normalizeTitle", () => {
@@ -21,9 +16,27 @@ describe("normalizeTitle", () => {
 describe("clusterSignals (PRD §4.1 keyword buckets)", () => {
   test("signals sharing keywords cluster together", () => {
     const signals = [
-      { id: "a", source: "google_news" as const, source_ref: "a", title: "Christmas gifts trending 2026", detected_at: "2026-08-08" },
-      { id: "b", source: "serpapi_trends" as const, source_ref: "b", title: "Best Christmas gifts for family this year", detected_at: "2026-08-08" },
-      { id: "c", source: "google_news" as const, source_ref: "c", title: "Quantum computing breakthrough in labs", detected_at: "2026-08-08" },
+      {
+        id: "a",
+        source: "google_news" as const,
+        source_ref: "a",
+        title: "Christmas gifts trending 2026",
+        detected_at: "2026-08-08",
+      },
+      {
+        id: "b",
+        source: "serpapi_trends" as const,
+        source_ref: "b",
+        title: "Best Christmas gifts for family this year",
+        detected_at: "2026-08-08",
+      },
+      {
+        id: "c",
+        source: "google_news" as const,
+        source_ref: "c",
+        title: "Quantum computing breakthrough in labs",
+        detected_at: "2026-08-08",
+      },
     ];
     const clusters = clusterSignals(signals);
     const christmas = clusters.find((c) => c.keywords.includes("christmas"));
@@ -33,8 +46,20 @@ describe("clusterSignals (PRD §4.1 keyword buckets)", () => {
 
   test("singletons become their own candidates", () => {
     const signals = [
-      { id: "x", source: "google_news" as const, source_ref: "x", title: "Sourdough baking trends", detected_at: "2026-08-08" },
-      { id: "y", source: "google_news" as const, source_ref: "y", title: "Electric scooters city commute", detected_at: "2026-08-08" },
+      {
+        id: "x",
+        source: "google_news" as const,
+        source_ref: "x",
+        title: "Sourdough baking trends",
+        detected_at: "2026-08-08",
+      },
+      {
+        id: "y",
+        source: "google_news" as const,
+        source_ref: "y",
+        title: "Electric scooters city commute",
+        detected_at: "2026-08-08",
+      },
     ];
     const clusters = clusterSignals(signals);
     expect(clusters.length).toBe(2);
@@ -51,7 +76,13 @@ describe("deriveTrendTitle", () => {
       key: "christmas gifts",
       keywords: ["christmas", "gifts"],
       signals: [
-        { id: "a", source: "google_news" as const, source_ref: "a", title: "Christmas gifts trending 2026", detected_at: "2026-08-08" },
+        {
+          id: "a",
+          source: "google_news" as const,
+          source_ref: "a",
+          title: "Christmas gifts trending 2026",
+          detected_at: "2026-08-08",
+        },
       ],
     };
     expect(deriveTrendTitle(cluster)).toBe("Christmas gifts trending 2026");
@@ -65,7 +96,11 @@ describe("buildSourceRef (idempotent dedup key, PRD §4.1 AC2)", () => {
   });
 
   test("uses url when present, else stable hash", () => {
-    const withUrl = buildSourceRef({ source: "google_news", title: "X", url: "https://news.example/a" });
+    const withUrl = buildSourceRef({
+      source: "google_news",
+      title: "X",
+      url: "https://news.example/a",
+    });
     expect(withUrl).toBe("google_news:https://news.example/a");
     expect(buildSourceRef({ source: "google_news", title: "X" })).toMatch(/^google_news:/);
   });

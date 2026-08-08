@@ -12,10 +12,7 @@ const TREND_TRANSITIONS: Record<TrendStatus, readonly TrendStatus[]> = {
   dismissed: [],
 };
 
-export function canTransitionTrend(
-  from: TrendStatus,
-  to: TrendStatus,
-): boolean {
+export function canTransitionTrend(from: TrendStatus, to: TrendStatus): boolean {
   return TREND_TRANSITIONS[from]?.includes(to) ?? false;
 }
 
@@ -23,14 +20,9 @@ export function canTransitionTrend(
  * Advance a trend status along the §3.3 machine. Returns the new status or
  * throws when the transition is not allowed (server-side rule, PRD §3.4).
  */
-export function advanceTrendStatus(
-  from: TrendStatus,
-  to: TrendStatus,
-): TrendStatus {
+export function advanceTrendStatus(from: TrendStatus, to: TrendStatus): TrendStatus {
   if (!canTransitionTrend(from, to)) {
-    throw new Error(
-      `Invalid trend transition: ${from} → ${to} (PRD §3.3)`,
-    );
+    throw new Error(`Invalid trend transition: ${from} → ${to} (PRD §3.3)`);
   }
   return to;
 }
@@ -51,17 +43,11 @@ const STORE_TRANSITIONS: Record<StoreStatus, readonly StoreStatus[]> = {
   archived: [],
 };
 
-export function canTransitionStore(
-  from: StoreStatus,
-  to: StoreStatus,
-): boolean {
+export function canTransitionStore(from: StoreStatus, to: StoreStatus): boolean {
   return STORE_TRANSITIONS[from]?.includes(to) ?? false;
 }
 
-export function advanceStoreStatus(
-  from: StoreStatus,
-  to: StoreStatus,
-): StoreStatus {
+export function advanceStoreStatus(from: StoreStatus, to: StoreStatus): StoreStatus {
   if (!canTransitionStore(from, to)) {
     throw new Error(`Invalid store transition: ${from} → ${to} (PRD §3.3)`);
   }
@@ -83,17 +69,11 @@ const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   refunded: [],
 };
 
-export function canTransitionOrder(
-  from: OrderStatus,
-  to: OrderStatus,
-): boolean {
+export function canTransitionOrder(from: OrderStatus, to: OrderStatus): boolean {
   return ORDER_TRANSITIONS[from]?.includes(to) ?? false;
 }
 
-export function advanceOrderStatus(
-  from: OrderStatus,
-  to: OrderStatus,
-): OrderStatus {
+export function advanceOrderStatus(from: OrderStatus, to: OrderStatus): OrderStatus {
   if (!canTransitionOrder(from, to)) {
     throw new Error(`Invalid order transition: ${from} → ${to} (PRD §4.8)`);
   }

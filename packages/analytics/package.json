@@ -1,0 +1,12 @@
+{
+  "name": "@trendy/analytics",
+  "description": "Google Analytics 4 helpers — gtag snippet, custom events, store dimension (PRD §6.3).",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "lint": "biome check .",
+    "lint:fix": "biome check . --write"
+  }
+}

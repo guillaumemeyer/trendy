@@ -1,0 +1,15 @@
+{
+  "name": "@trendy/creative-fixtures",
+  "description": "Creative concept score fixtures for tests (PRD §8 mocked-Hermes strategy).",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "lint": "biome check .",
+    "lint:fix": "biome check . --write"
+  },
+  "dependencies": {
+    "@trendy/creative": "workspace:*"
+  }
+}

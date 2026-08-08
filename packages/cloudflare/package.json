@@ -1,0 +1,15 @@
+{
+  "name": "@trendy/cloudflare",
+  "description": "Cloudflare API client — cloudflared tunnels, DNS records, per-store path routes (PRD §6.6).",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "lint": "biome check .",
+    "lint:fix": "biome check . --write"
+  },
+  "dependencies": {
+    "@trendy/logging": "workspace:*"
+  }
+}

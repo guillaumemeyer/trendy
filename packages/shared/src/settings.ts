@@ -1,10 +1,10 @@
-import { DEFAULT_SCORING_WEIGHTS } from "./scoring.js";
 import type {
   AnalyticsSettings,
   DomainsSettings,
   ScoringWeights,
   SourcesEnabled,
 } from "./schemas.js";
+import { DEFAULT_SCORING_WEIGHTS } from "./scoring.js";
 
 // ─── Settings keys & defaults (PRD §3.2 `settings`) ──────────────────────────
 
@@ -29,9 +29,7 @@ export interface TrendySettings {
 }
 
 /** Build the default settings document (seeded by the PocketBase migration). */
-export function defaultSettings(
-  rootDomain = "trendy.example.com",
-): TrendySettings {
+export function defaultSettings(rootDomain = "trendy.example.com"): TrendySettings {
   return {
     [SETTINGS_KEYS.scoringWeights]: { ...DEFAULT_SCORING_WEIGHTS },
     [SETTINGS_KEYS.sourcesEnabled]: {

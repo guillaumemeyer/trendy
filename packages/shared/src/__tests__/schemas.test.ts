@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
-  TrendReportSchema,
-  TrendSchema,
   evaluateUnitEconomics,
+  TrendSchema,
   validateMarketingAnalysis,
   validateTrendReport,
 } from "../index.js";
@@ -18,7 +17,13 @@ describe("zod schema validation (PRD §8 — reject malformed Hermes output)", (
       rationale: "volume is up",
       sustainability: "seasonal",
       vibe: "festive",
-      flags: { copyright: false, political: false, adult: false, health: false, sensitivity: false },
+      flags: {
+        copyright: false,
+        political: false,
+        adult: false,
+        health: false,
+        sensitivity: false,
+      },
     };
     expect(validateTrendReport(report).success).toBe(true);
   });

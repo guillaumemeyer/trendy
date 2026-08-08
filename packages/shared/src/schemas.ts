@@ -25,22 +25,11 @@ export const STORE_STATUSES = [
 export const StoreStatus = z.enum(STORE_STATUSES);
 export type StoreStatus = z.infer<typeof StoreStatus>;
 
-export const ORDER_STATUSES = [
-  "created",
-  "submitted",
-  "fulfilled",
-  "failed",
-  "refunded",
-] as const;
+export const ORDER_STATUSES = ["created", "submitted", "fulfilled", "failed", "refunded"] as const;
 export const OrderStatus = z.enum(ORDER_STATUSES);
 export type OrderStatus = z.infer<typeof OrderStatus>;
 
-export const REFRESH_PROPOSAL_STATUSES = [
-  "proposed",
-  "approved",
-  "applied",
-  "dismissed",
-] as const;
+export const REFRESH_PROPOSAL_STATUSES = ["proposed", "approved", "applied", "dismissed"] as const;
 export const RefreshProposalStatus = z.enum(REFRESH_PROPOSAL_STATUSES);
 export type RefreshProposalStatus = z.infer<typeof RefreshProposalStatus>;
 
@@ -269,18 +258,20 @@ export const BrandingSchema = z.object({
 });
 export type Branding = z.infer<typeof BrandingSchema>;
 
-export const StoreSelectionSchema = z.object({
-  brand_variant: z.string().optional(),
-  asset_ids: z.array(z.string()).default([]),
-  product_ids: z.array(z.string()).default([]),
-  blog_ids: z.array(z.string()).default([]),
-  site_review: z.string().default(""),
-}).default(() => ({
-  asset_ids: [],
-  product_ids: [],
-  blog_ids: [],
-  site_review: "",
-}));
+export const StoreSelectionSchema = z
+  .object({
+    brand_variant: z.string().optional(),
+    asset_ids: z.array(z.string()).default([]),
+    product_ids: z.array(z.string()).default([]),
+    blog_ids: z.array(z.string()).default([]),
+    site_review: z.string().default(""),
+  })
+  .default(() => ({
+    asset_ids: [],
+    product_ids: [],
+    blog_ids: [],
+    site_review: "",
+  }));
 export type StoreSelection = z.infer<typeof StoreSelectionSchema>;
 
 export const StoreRefinementSchema = z.object({
@@ -325,19 +316,21 @@ export const StoreUrlsSchema = z.object({
 });
 export type StoreUrls = z.infer<typeof StoreUrlsSchema>;
 
-export const StoreCheckoutSchema = z.object({
-  stripe_keys: z
-    .object({ publishable: z.string(), secret: z.string() })
-    .optional(),
-  webhook_secret: z.string().optional(),
-  cart_ui: z.boolean().default(false),
-}).default(() => ({ cart_ui: false }));
+export const StoreCheckoutSchema = z
+  .object({
+    stripe_keys: z.object({ publishable: z.string(), secret: z.string() }).optional(),
+    webhook_secret: z.string().optional(),
+    cart_ui: z.boolean().default(false),
+  })
+  .default(() => ({ cart_ui: false }));
 export type StoreCheckout = z.infer<typeof StoreCheckoutSchema>;
 
-export const StorePrintfulSchema = z.object({
-  synced_at: z.string().optional(),
-  product_ids: z.array(z.string()).default([]),
-}).default(() => ({ product_ids: [] }));
+export const StorePrintfulSchema = z
+  .object({
+    synced_at: z.string().optional(),
+    product_ids: z.array(z.string()).default([]),
+  })
+  .default(() => ({ product_ids: [] }));
 export type StorePrintful = z.infer<typeof StorePrintfulSchema>;
 
 export const StoreSchema = z.object({
