@@ -40,6 +40,16 @@ function money(value: number): string {
   return `$${value.toFixed(2)}`;
 }
 
+/**
+ * Serialize a value for embedding inside a double-quoted HTML attribute.
+ * JSON.stringify emits raw `"` which would terminate the attribute early and
+ * break Alpine's x-data expression; `&` is escaped first so the attribute
+ * value survives HTML parsing (the browser decodes &quot;/&amp; back).
+ */
+function jsonAttr(value: unknown): string {
+  return JSON.stringify(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+}
+
 // ─── Layout ──────────────────────────────────────────────────────────────────
 
 const LAYOUT = `<!DOCTYPE html>
@@ -86,7 +96,7 @@ const LAYOUT = `<!DOCTYPE html>
       <a href="/<%= it.slug %>/blog" class="btn btn-ghost btn-sm">Blog</a>
       <a href="/<%= it.slug %>/search" class="btn btn-ghost btn-sm">Search</a>
       <a href="/<%= it.slug %>/cart" class="btn btn-ghost btn-sm">
-        Cart <span class="badge badge-primary badge-sm" x-text="$store.cart.count()">0</span>
+        Cart <span class="badge badge-primary badge-sm" x-data x-text="$store.cart.count()">0</span>
       </a>
     </div>
   </div>
@@ -164,7 +174,7 @@ const HOME = `<section class="hero bg-base-100 rounded-box shadow-sm mb-6">
         <% if (card.compareAt) { %><span class="text-sm text-base-content/40 line-through"><%= money(card.compareAt) %></span><% } %>
       </div>
       <button class="btn btn-primary btn-sm"
-        x-data="{ card: <%~ JSON.stringify(card) %> }"
+        x-data="{ card: <%~ jsonAttr(card) %> }"
         x-on:click="$store.cart.add(card); trendyTrack('add_to_cart', { product: card.name, price: card.price, store_dimension: '<%= it.slug %>' })">
         Add to cart
       </button>
@@ -215,7 +225,7 @@ const COLLECTION_DETAIL = `<a href="/<%= it.slug %>/collections" class="link tex
         <% if (card.compareAt) { %><span class="text-sm text-base-content/40 line-through"><%= money(card.compareAt) %></span><% } %>
       </div>
       <button class="btn btn-primary btn-sm"
-        x-data="{ card: <%~ JSON.stringify(card) %> }"
+        x-data="{ card: <%~ jsonAttr(card) %> }"
         x-on:click="$store.cart.add(card); trendyTrack('add_to_cart', { product: card.name, price: card.price, store_dimension: '<%= it.slug %>' })">
         Add to cart
       </button>
@@ -250,7 +260,7 @@ const PDP = `<a href="/<%= it.slug %>/collections" class="link text-sm mb-3 inli
         <p>Min. price guardrail applied: unit economics verified at publish ($29.99+).</p>
       </div>
       <button class="btn btn-primary btn-lg mt-2"
-        x-data="{ card: <%~ JSON.stringify(it.card) %> }"
+        x-data="{ card: <%~ jsonAttr(it.card) %> }"
         x-on:click="$store.cart.add(card); trendyTrack('add_to_cart', { product: card.name, price: card.price, store_dimension: '<%= it.slug %>' })">
         Add to cart — <%= money(it.card.price) %>
       </button>
@@ -401,7 +411,7 @@ function renderTenant(
   template: string,
   extra: Record<string, unknown>,
 ): string {
-  return renderTenantPage(data, eta.renderString(template, { ...data, ...extra, money }));
+  return renderTenantPage(data, eta.renderString(template, { ...data, ...extra, money, jsonAttr }));
 }
 
 export function renderHome(

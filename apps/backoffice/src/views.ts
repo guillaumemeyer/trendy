@@ -58,12 +58,28 @@ const LOGIN = `<div class="hero min-h-[60vh]">
     <div class="card-body">
       <h2 class="card-title">Trendy back-office</h2>
       <p class="text-sm text-base-content/60">Super-user login (PocketBase <code>users</code>, role <code>super_user</code>).</p>
-      <form method="post" action="/api/auth/login" class="form-control gap-2">
+      <form method="post" action="/api/auth/login" class="form-control gap-2" id="login-form">
         <input class="input input-bordered" type="email" name="email" placeholder="email" required autofocus>
         <input class="input input-bordered" type="password" name="password" placeholder="password" required>
         <button class="btn btn-primary" type="submit">Log in</button>
       </form>
+      <div id="login-error" class="alert alert-error text-sm mt-2 hidden"></div>
       <% if (it.error) { %><div class="alert alert-error text-sm mt-2"><%= it.error %></div><% } %>
+      <script>
+        document.getElementById("login-form").addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const form = ev.currentTarget;
+          const errBox = document.getElementById("login-error");
+          const res = await fetch(form.action, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ email: form.email.value, password: form.password.value }),
+          });
+          if (res.ok) { window.location.href = "/"; return; }
+          errBox.classList.remove("hidden");
+          errBox.textContent = "Invalid credentials — not a super-user or bad password.";
+        });
+      </script>
     </div>
   </div>
 </div>`;

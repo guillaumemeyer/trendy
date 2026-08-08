@@ -311,6 +311,9 @@ describe("storefront routes (PRD §5.2)", () => {
     expect(html).toContain("G-TEST123");
     expect(html).toContain('type="application/ld+json"');
     expect(html).toContain("schema.org");
+    // Cart badge must have its own x-data scope so Alpine binds $store.cart
+    // (regression: standalone x-text outside any x-data never re-renders).
+    expect(html).toContain('x-data x-text="$store.cart.count()"');
   });
 
   test("unknown tenant renders the store-not-found page", async () => {
@@ -368,8 +371,15 @@ describe("storefront routes (PRD §5.2)", () => {
     expect(byId.status).toBe(200);
     const byIdHtml = await byId.text();
     expect(byIdHtml).toContain("Ceramic Mug");
-    // Alpine card JSON must render raw into x-data (regression: eta raw tag is <%~ %>).
-    expect(byIdHtml).toContain('x-data="{ card:');
+    // Alpine card JSON must render into x-data so the browser can bind the
+    // click handler: quotes escaped for the HTML attribute, decodable back to
+    // valid JSON (regression: raw JSON.stringfy output truncated the attribute).
+    const xDataMatch = byIdHtml.match(/x-data="\{ card: (\{.*?\}) \}"/s);
+    expect(xDataMatch).not.toBeNull();
+    const decoded = (xDataMatch?.[1] ?? "").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+    const card = JSON.parse(decoded) as { name: string; price: number };
+    expect(card.name).toBe("Ceramic Mug");
+    expect(card.price).toBeGreaterThan(0);
 
     const byIndex = await handleRequest(
       new Request("http://localhost/field-hearth/products/1"),
