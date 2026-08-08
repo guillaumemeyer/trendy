@@ -23,6 +23,17 @@ export interface PocketbaseOpenOptions {
   serviceToken?: string;
 }
 
+/** Create a fresh, unauthenticated PocketBase client (no shared state). */
+export function createClient(baseUrl?: string): PocketBase {
+  const url = (baseUrl ?? process.env.POCKETBASE_URL ?? "http://localhost:8080").replace(
+    /\/+$/,
+    "",
+  );
+  const client = new PocketBase(url);
+  client.autoCancellation(false);
+  return client;
+}
+
 /**
  * Initialize the shared PocketBase client.
  * Prefers a service token; falls back to admin auth.
@@ -35,8 +46,7 @@ export async function open(options: PocketbaseOpenOptions = {}): Promise<PocketB
   ).replace(/\/+$/, "");
   const serviceToken = options.serviceToken ?? process.env.PB_SERVICE_TOKEN ?? "";
 
-  const client = new PocketBase(baseUrl);
-  client.autoCancellation(false);
+  const client = createClient(baseUrl);
 
   if (serviceToken) {
     client.authStore.save(serviceToken, null);

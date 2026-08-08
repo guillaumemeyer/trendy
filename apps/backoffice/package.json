@@ -1,0 +1,23 @@
+{
+  "name": "@trendy/backoffice",
+  "description": "Trendy back-office — bun serve + eta + daisyUI + Alpine.js, super-user auth, trends review/approval and manual entry (PRD §4.4, §5.1).",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "dev": "bun run src/server.ts",
+    "start": "bun run src/server.ts",
+    "lint": "biome check .",
+    "lint:fix": "biome check . --write"
+  },
+  "dependencies": {
+    "@trendy/config": "workspace:*",
+    "@trendy/logging": "workspace:*",
+    "@trendy/pipeline": "workspace:*",
+    "@trendy/pocketbase": "workspace:*",
+    "@trendy/shared": "workspace:*",
+    "eta": "^3.5.0",
+    "pocketbase": "^0.27.1"
+  }
+}

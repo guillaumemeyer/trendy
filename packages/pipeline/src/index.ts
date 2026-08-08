@@ -19,6 +19,7 @@ export { createManualTrend, runManualEntryPipeline } from "./manual-entry.js";
 export { runReportStage } from "./report-stage.js";
 export { rescoreTrends } from "./rescore.js";
 export { formatZodError, runStageWithRetry } from "./retry.js";
+export type { M1PipelineOptions, M1PipelineReport } from "./runner.js";
 export { runM1Pipeline } from "./runner.js";
 export { buildScorePayload, runScoreStage } from "./score-stage.js";
 export { PocketBaseTrendyStore, toIso } from "./store.js";

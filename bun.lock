@@ -11,6 +11,19 @@
         "typescript": "^6.0.3",
       },
     },
+    "apps/backoffice": {
+      "name": "@trendy/backoffice",
+      "version": "0.1.0",
+      "dependencies": {
+        "@trendy/config": "workspace:*",
+        "@trendy/logging": "workspace:*",
+        "@trendy/pipeline": "workspace:*",
+        "@trendy/pocketbase": "workspace:*",
+        "@trendy/shared": "workspace:*",
+        "eta": "^3.5.0",
+        "pocketbase": "^0.27.1",
+      },
+    },
     "packages/analytics": {
       "name": "@trendy/analytics",
       "version": "0.1.0",
@@ -160,6 +173,8 @@
 
     "@trendy/analytics": ["@trendy/analytics@workspace:packages/analytics"],
 
+    "@trendy/backoffice": ["@trendy/backoffice@workspace:apps/backoffice"],
+
     "@trendy/cloudflare": ["@trendy/cloudflare@workspace:packages/cloudflare"],
 
     "@trendy/config": ["@trendy/config@workspace:packages/config"],
@@ -207,6 +222,8 @@
     "dateformat": ["dateformat@4.6.3", "", {}, "sha512-2P0p0pFGzHS5EMnhdxQi7aJN+iMheud0UhG4dlE1DLAlvL8JHjJJTX/CSm4JXwV0Ka5nGk3zC5mcb5bUQUxxMA=="],
 
     "end-of-stream": ["end-of-stream@1.4.5", "", { "dependencies": { "once": "^1.4.0" } }, "sha512-ooEGc6HP26xXq/N+GCGOT0JKCLDGrq2bQUZrQ7gyrJiZANJ/8YDTxTpQBXGMn+WbIQXNVpyWymm7KYVICQnyOg=="],
+
+    "eta": ["eta@3.5.0", "", {}, "sha512-e3x3FBvGzeCIHhF+zhK8FZA2vC5uFn6b4HJjegUbIWrDb4mJ7JjTGMJY9VGIbRVpmSwHopNiaJibhjIr+HfLug=="],
 
     "eventsource": ["eventsource@4.1.1", "", { "dependencies": { "eventsource-parser": "^3.0.1" } }, "sha512-D6bTRWh6KahHTK/m4WnjPQyEinNPf9eFLEZSEoj7d6fTibspnAVYfzHvirL7u/aoX5d9YYfIkBVAhmigUELk9w=="],
 
