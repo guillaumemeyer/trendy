@@ -1,0 +1,24 @@
+{
+  "name": "@trendy/strategy",
+  "description": "M2 strategy package — 3 brand variants, low-res creatives, product previews (min $29.99 / >=35% margin), site preview + minisearch, 6 blog drafts; chat refinement; APPROVE STRATEGY; build → store_review; APPROVE LIVE (4 actions) (PRD §4.5–§4.7).",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "lint": "biome check .",
+    "lint:fix": "biome check . --write"
+  },
+  "dependencies": {
+    "@trendy/analytics": "workspace:*",
+    "@trendy/cloudflare": "workspace:*",
+    "@trendy/config": "workspace:*",
+    "@trendy/creative-fixtures": "workspace:*",
+    "@trendy/hermes-client": "workspace:*",
+    "@trendy/logging": "workspace:*",
+    "@trendy/pocketbase": "workspace:*",
+    "@trendy/pod": "workspace:*",
+    "@trendy/search": "workspace:*",
+    "@trendy/shared": "workspace:*"
+  }
+}

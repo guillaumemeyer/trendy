@@ -4,7 +4,15 @@
  * Dismiss/Approve actions via the JSON API.
  */
 
-import type { AgentRun, Trend } from "@trendy/shared";
+import type {
+  AgentRun,
+  BlogPost,
+  Order,
+  Product,
+  RefreshProposal,
+  Store,
+  Trend,
+} from "@trendy/shared";
 import { Eta } from "eta";
 import type { SettingsSnapshot, TrendFilters } from "./context.js";
 
@@ -29,6 +37,9 @@ const LAYOUT = `<!DOCTYPE html>
     <div class="flex-none gap-1">
       <a href="/trends" class="btn btn-ghost btn-sm">Trends</a>
       <a href="/trends/new" class="btn btn-ghost btn-sm">Manual entry</a>
+      <a href="/stores" class="btn btn-ghost btn-sm">Stores</a>
+      <a href="/refresh-proposals" class="btn btn-ghost btn-sm">Refresh proposals</a>
+      <a href="/orders" class="btn btn-ghost btn-sm">Orders</a>
       <a href="/settings" class="btn btn-ghost btn-sm">Settings</a>
       <a href="/agent-runs" class="btn btn-ghost btn-sm">Agent runs</a>
       <form method="post" action="/api/auth/logout" class="inline">
@@ -160,6 +171,9 @@ const TREND_DETAIL = `<a href="/trends" class="link text-sm mb-3 inline-block">�
     <% if (it.trend.status === "ready") { %>
     <button class="btn btn-success" x-data x-on:click="fetch('/api/trends/<%= it.trend.id %>/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'approve'})}).then(r=>r.json()).then(j=>j.error?alert(j.error):location.reload())">Approve</button>
     <button class="btn btn-error" x-data x-on:click="fetch('/api/trends/<%= it.trend.id %>/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'dismiss'})}).then(r=>r.json()).then(j=>j.error?alert(j.error):location.reload())">Dismiss</button>
+    <% } %>
+    <% if (it.trend.status === "approved") { %>
+    <button class="btn btn-primary" x-data x-on:click="fetch('/api/trends/<%= it.trend.id %>/strategy',{method:'POST'}).then(r=>r.json()).then(j=>{if(j.error){alert(j.error)}else{location.href='/stores/'+j.store.id}})">Generate store</button>
     <% } %>
   </div>
 </div>
@@ -412,4 +426,288 @@ export function buildTagCloud(
       avgSensitivity: g.count > 0 ? g.sensitivitySum / g.count : 0,
     }))
     .sort((a, b) => b.count - a.count);
+}
+
+// ─── M2: stores / strategy / review / operate (PRD §4.5–§4.10) ──────────────
+
+const STORE_STATUS_FILTERS = [
+  "all",
+  "strategy_review",
+  "building",
+  "store_review",
+  "live",
+  "paused",
+  "archived",
+] as const;
+
+const STORES = `<h1 class="text-2xl font-bold mb-4">Stores</h1>
+<form method="get" action="/stores" class="flex flex-wrap gap-2 mb-4 items-end">
+  <label class="form-control"><span class="label-text text-xs">Status</span>
+    <select name="status" class="select select-bordered select-sm">
+      <% for (const s of it.statuses) { %><option value="<%= s %>" <%= s === it.status ? "selected" : "" %>><%= s %></option><% } %>
+    </select></label>
+  <button class="btn btn-sm" type="submit">Filter</button>
+  <a class="btn btn-sm btn-ghost" href="/stores">Reset</a>
+</form>
+<div class="overflow-x-auto">
+  <table class="table table-sm">
+    <thead><tr><th>Name</th><th>Slug</th><th>Status</th><th>Brand variant</th><th>Tone</th><th>Products</th><th class="text-right">Open</th></tr></thead>
+    <tbody>
+      <% for (const s of it.stores) { %>
+      <tr>
+        <td class="font-semibold"><%= s.name %></td>
+        <td class="text-xs"><%= s.slug %></td>
+        <td><span class="badge badge-ghost"><%= s.status %></span></td>
+        <td class="text-xs"><%= s.selection?.brand_variant || "—" %></td>
+        <td class="text-xs"><%= s.tone || "—" %></td>
+        <td class="text-xs"><%= s.printful?.product_ids?.length ?? 0 %></td>
+        <td class="text-right"><a class="btn btn-xs btn-outline" href="/stores/<%= s.id %>">Review</a></td>
+      </tr>
+      <% } %>
+      <% if (!it.stores.length) { %><tr><td colspan="7" class="text-center text-base-content/50 py-6">No stores yet — approve a trend, then "Generate store" from the trend detail page.</td></tr><% } %>
+    </tbody>
+  </table>
+</div>`;
+
+const STORE_DETAIL = `<a href="/stores" class="link text-sm mb-3 inline-block">← back to stores</a>
+<div class="flex justify-between items-start gap-4 mb-4">
+  <div>
+    <h1 class="text-2xl font-bold"><%= it.store.name %></h1>
+    <div class="flex gap-1 mt-2 flex-wrap">
+      <span class="badge badge-primary"><%= it.store.status %></span>
+      <span class="badge badge-ghost"><%= it.store.slug %></span>
+      <% if (it.store.selection?.brand_variant) { %><span class="badge badge-ghost">variant: <%= it.store.selection.brand_variant %></span><% } %>
+      <% if (it.store.tone) { %><span class="badge badge-ghost">tone: <%= it.store.tone %></span><% } %>
+      <% if (it.store.urls?.domain) { %><a class="badge badge-outline" href="http://<%= it.store.urls.domain %>" target="_blank" rel="noopener"><%= it.store.urls.domain %></a><% } %>
+    </div>
+    <% if (it.trend) { %>
+    <div class="text-xs text-base-content/60 mt-1">Trend: <a class="link" href="/trends/<%= it.trend.id %>"><%= it.trend.title %></a> (score <%= it.trend.total_score ?? "—" %>, risk <%= it.trend.risk_score ?? "—" %>)</div>
+    <% } %>
+  </div>
+  <div class="flex gap-2 flex-wrap justify-end">
+    <% if (it.store.status === "strategy_review") { %>
+    <button class="btn btn-success btn-sm" x-data x-on:click="fetch('/api/stores/<%= it.store.id %>/strategy',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'approve'})}).then(r=>r.json()).then(j=>j.error?alert(j.error):location.reload())">Approve strategy → building</button>
+    <% } %>
+    <% if (it.store.status === "building") { %>
+    <button class="btn btn-primary btn-sm" x-data x-on:click="fetch('/api/stores/<%= it.store.id %>/review',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'build'})}).then(r=>r.json()).then(j=>j.error?alert(j.error):location.reload())">Build → store review</button>
+    <% } %>
+    <% if (it.store.status === "store_review") { %>
+    <button class="btn btn-success btn-sm" x-data x-on:click="fetch('/api/stores/<%= it.store.id %>/review',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'approve_live'})}).then(r=>r.json()).then(j=>{if(j.error){alert(j.error)}else{alert('Live. Actions: '+j.actions.map(a=>a.action+'='+(a.ok?'ok':'fail')).join(', ')); location.reload();}})">Approve live</button>
+    <% } %>
+  </div>
+</div>
+<div class="card bg-base-100 shadow-sm mb-4">
+  <div class="card-body p-4">
+    <h2 class="card-title text-base">Store config</h2>
+    <dl class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+      <div><dt class="text-base-content/50">slug_path</dt><dd><%= it.store.urls?.slug_path || "—" %></dd></div>
+      <div><dt class="text-base-content/50">domain</dt><dd><%= it.store.urls?.domain || "—" %></dd></div>
+      <div><dt class="text-base-content/50">tunnel_route_id</dt><dd><%= it.store.urls?.tunnel_route_id || "—" %></dd></div>
+      <div><dt class="text-base-content/50">GA4 dimension</dt><dd><%= it.store.analytics?.store_dimension || "—" %></dd></div>
+      <div><dt class="text-base-content/50">Events</dt><dd><%= (it.store.analytics?.events ?? []).join(", ") || "—" %></dd></div>
+      <div><dt class="text-base-content/50">Cart UI</dt><dd><%= it.store.checkout?.cart_ui ? "on" : "off" %></dd></div>
+      <div><dt class="text-base-content/50">Stripe</dt><dd><%= it.store.checkout?.stripe_keys?.publishable || "—" %></dd></div>
+      <div><dt class="text-base-content/50">Printful synced</dt><dd><%= it.store.printful?.synced_at || "—" %> (<%= it.store.printful?.product_ids?.length ?? 0 %> ids)</dd></div>
+    </dl>
+  </div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      <h2 class="card-title text-base">Brand variants (3 generated)</h2>
+      <div class="grid grid-cols-1 gap-3">
+        <% for (const v of it.store.branding?.variants ?? []) { %>
+        <div class="border rounded-lg p-3 <%= v.slug === it.store.selection?.brand_variant ? "border-primary ring-1 ring-primary" : "" %>">
+          <div class="flex items-center gap-2">
+            <span class="font-semibold"><%= v.name %></span>
+            <span class="badge badge-ghost text-xs"><%= v.tone %></span>
+          </div>
+          <div class="flex gap-1 mt-2">
+            <% for (const c of v.colors) { %><span class="w-5 h-5 rounded-full border border-base-300" style="background:<%= c %>"></span><% } %>
+          </div>
+          <p class="text-xs text-base-content/60 mt-2 line-clamp-3"><%= v.design_md %></p>
+          <button class="btn btn-xs mt-2 <%= v.slug === it.store.selection?.brand_variant ? "btn-primary" : "btn-outline" %>" x-data x-on:click="fetch('/api/stores/<%= it.store.id %>/strategy',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'select_variant',variant:'<%= v.slug %>'})}).then(r=>r.json()).then(j=>j.error?alert(j.error):location.reload())"><%= v.slug === it.store.selection?.brand_variant ? "Selected" : "Select" %></button>
+        </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      <h2 class="card-title text-base">Concept assets (<%= it.store.selection?.asset_ids?.length ?? 0 %>)</h2>
+      <div class="grid grid-cols-3 md:grid-cols-4 gap-2">
+        <% for (const url of it.store.selection?.asset_ids ?? []) { %>
+        <img src="<%= url %>" class="rounded-md aspect-square object-cover border border-base-300" loading="lazy" alt="concept asset">
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="card bg-base-100 shadow-sm mt-4">
+  <div class="card-body">
+    <h2 class="card-title text-base">Products (<%= it.products.length %>)</h2>
+    <div class="overflow-x-auto">
+      <table class="table table-xs">
+        <thead><tr><th></th><th>Name</th><th>Type</th><th>Price</th><th>Compare at</th><th>Status</th><th>Sync id</th><th>Mockup</th></tr></thead>
+        <tbody>
+          <% for (const p of it.products) { %>
+          <tr>
+            <td><% const thumb = p.printful?.mockup_url || p.printful?.preview_url || p.mockups?.[0]; if (thumb) { %><img class="w-10 h-10 rounded object-cover" src="<%= thumb %>" loading="lazy"><% } %></td>
+            <td class="font-semibold"><%= p.name %></td>
+            <td><%= p.type %></td>
+            <td>$<%= (p.pricing?.base ?? 0).toFixed(2) %></td>
+            <td class="text-xs"><%= p.pricing?.compare_at ? "$" + p.pricing.compare_at.toFixed(2) : "—" %></td>
+            <td><span class="badge badge-ghost"><%= p.status %></span></td>
+            <td class="text-xs"><%= p.printful?.sync_id ?? "—" %></td>
+            <td class="text-xs"><%= p.printful?.mockup_url ? "hd" : p.printful?.preview_url ? "preview" : "—" %></td>
+          </tr>
+          <% } %>
+          <% if (!it.products.length) { %><tr><td colspan="8" class="text-center text-base-content/50 py-4">No products yet.</td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<div class="card bg-base-100 shadow-sm mt-4">
+  <div class="card-body">
+    <h2 class="card-title text-base">Blog drafts (<%= it.posts.length %>)</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <% for (const b of it.posts) { %>
+      <div class="border rounded-lg p-3">
+        <div class="flex justify-between gap-2">
+          <span class="font-semibold text-sm"><%= b.title %></span>
+          <span class="badge badge-ghost text-xs shrink-0"><%= b.status %></span>
+        </div>
+        <div class="text-xs text-base-content/60 mt-1"><%= b.seo?.title || b.slug %></div>
+        <% const ill = b.seo?.illustration || b.illustration; if (ill) { %><img class="w-full h-24 object-cover rounded mt-2" src="<%= ill %>" loading="lazy"><% } %>
+      </div>
+      <% } %>
+      <% if (!it.posts.length) { %><p class="text-center text-base-content/50 py-4 col-span-2">No blog posts yet.</p><% } %>
+    </div>
+  </div>
+</div>
+<div class="card bg-base-100 shadow-sm mt-4">
+  <div class="card-body">
+    <h2 class="card-title text-base">Chat refinement (PRD §4.5 AC4)</h2>
+    <div x-data="{ message: '', reply: '', busy: false }">
+      <div class="flex gap-2">
+        <input class="input input-bordered input-sm flex-1" type="text" x-model="message" placeholder="e.g. Make the copy more playful and target pet owners">
+        <button class="btn btn-sm btn-primary" x-bind:disabled="busy || !message.trim()" x-on:click="busy=true; fetch('/api/stores/<%= it.store.id %>/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message})}).then(r=>r.json()).then(j=>{reply=j.reply || j.error || ''; busy=false; if(!j.error){setTimeout(()=>location.reload(), 600)}})">Refine</button>
+      </div>
+      <p class="text-xs text-base-content/50 mt-1">Appends the feedback to the store refinements and reruns brand/assets/products/site/copy stages.</p>
+      <div x-show="reply" class="alert alert-info text-sm mt-2" x-text="reply"></div>
+    </div>
+    <% if (it.store.refinements?.length) { %>
+    <div class="divider my-2"></div>
+    <div class="text-xs space-y-1">
+      <% for (const r of it.store.refinements) { %>
+      <div class="border-l-2 border-primary pl-2"><b><%= r.stage %></b> · <%= r.chat_feedback %> <span class="text-base-content/40">(<%= r.at %>)</span></div>
+      <% } %>
+    </div>
+    <% } %>
+  </div>
+</div>
+<div class="card bg-base-100 shadow-sm mt-4">
+  <div class="card-body">
+    <h2 class="card-title text-base">Agent runs (<%= it.runs.length %>)</h2>
+    <div class="overflow-x-auto">
+      <table class="table table-xs">
+        <thead><tr><th>Stage</th><th>Status</th><th>Run id</th><th>Duration</th><th>Feedback</th><th>Output</th></tr></thead>
+        <tbody>
+          <% for (const r of it.runs) { %>
+          <tr>
+            <td><%= r.stage %></td>
+            <td><span class="badge badge-ghost"><%= r.status %></span></td>
+            <td class="text-xs"><%= r.hermes_run_id || "—" %></td>
+            <td class="text-xs"><%= r.duration_ms ?? "—" %>ms</td>
+            <td class="text-xs max-w-xs truncate"><%= r.feedback || "" %></td>
+            <td class="text-xs max-w-xs truncate"><%= JSON.stringify(r.output ?? {}) %></td>
+          </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>`;
+
+const REFRESH_PROPOSALS = `<h1 class="text-2xl font-bold mb-4">Refresh proposals (suggest-only)</h1>
+<div class="flex gap-2 mb-4">
+  <button class="btn btn-primary btn-sm" x-data x-on:click="fetch('/api/operate/reassess',{method:'POST'}).then(r=>r.json()).then(j=>{if(j.error){alert(j.error)}else{alert('Reassessment: '+j.proposals+' proposals for '+j.stores+' stores (skipped '+j.skipped+')'); location.reload();}})">Run weekly reassessment</button>
+  <button class="btn btn-outline btn-sm" x-data x-on:click="fetch('/api/operate/outcome-loop',{method:'POST'}).then(r=>r.json()).then(j=>{if(j.error){alert(j.error)}else{alert('Recalibration suggestion written (converting '+j.evidence.converting+', non-converting '+j.evidence.nonConverting+')'); location.reload();}})">Run outcome loop</button>
+</div>
+<% for (const p of it.proposals) { %>
+<div class="card bg-base-100 shadow-sm mb-3">
+  <div class="card-body p-4">
+    <div class="flex justify-between items-start gap-2">
+      <div>
+        <h2 class="font-semibold">Store <a class="link" href="/stores/<%= p.store %>"><%= p.store %></a> · week <span class="badge badge-ghost"><%= p.period %></span></h2>
+        <div class="text-xs text-base-content/60 mt-1">
+          total score <%= p.trend_evolution?.total_score ?? "—" %> · risk <%= p.trend_evolution?.risk_score ?? "—" %> · lifecycle delta <%= p.trend_evolution?.lifecycle_delta || "—" %>
+          · kpi deltas <%= JSON.stringify(p.trend_evolution?.kpi_deltas ?? {}) %>
+        </div>
+      </div>
+      <div class="flex gap-1 shrink-0">
+        <span class="badge <%= p.status === "proposed" ? "badge-warning" : p.status === "approved" ? "badge-info" : p.status === "applied" ? "badge-success" : "badge-ghost" %>"><%= p.status %></span>
+        <% if (p.status === "proposed") { %>
+        <button class="btn btn-success btn-xs" x-data x-on:click="fetch('/api/refresh-proposals/<%= p.id %>',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({status:'approved'})}).then(r=>r.json()).then(j=>j.error?alert(j.error):location.reload())">Approve</button>
+        <button class="btn btn-error btn-xs" x-data x-on:click="fetch('/api/refresh-proposals/<%= p.id %>',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({status:'dismissed'})}).then(r=>r.json()).then(j=>j.error?alert(j.error):location.reload())">Dismiss</button>
+        <% } %>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mt-3">
+      <% for (const s of p.suggestions) { %>
+      <div class="border rounded-lg p-2 text-xs">
+        <span class="badge badge-ghost badge-xs"><%= s.type %></span>
+        <b><%= s.summary %></b>
+        <p class="text-base-content/60 mt-1"><%= s.rationale %></p>
+        <% if (s.assets?.length) { %><div class="flex gap-1 mt-1"><% for (const a of s.assets) { %><img class="w-12 h-12 rounded object-cover" src="<%= a %>" loading="lazy"><% } %></div><% } %>
+      </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+<% } %>
+<% if (!it.proposals.length) { %><p class="text-center text-base-content/50 py-8">No refresh proposals yet — run the weekly reassessment above.</p><% } %>`;
+
+const ORDERS = `<h1 class="text-2xl font-bold mb-4">Orders</h1>
+<div class="overflow-x-auto">
+  <table class="table table-sm">
+    <thead><tr><th>Id</th><th>Store</th><th>Status</th><th>Items</th><th>Subtotal</th><th>Total</th><th>Printful</th></tr></thead>
+    <tbody>
+      <% for (const o of it.orders) { %>
+      <tr>
+        <td class="text-xs"><%= o.id %></td>
+        <td class="text-xs"><a class="link" href="/stores/<%= o.store %>"><%= o.store %></a></td>
+        <td><span class="badge badge-ghost"><%= o.status %></span></td>
+        <td class="text-xs"><%= o.items.map(i => i.qty + "× " + i.product).join(", ") || "—" %></td>
+        <td>$<%= (o.amounts?.subtotal ?? 0).toFixed(2) %></td>
+        <td class="font-semibold">$<%= (o.amounts?.total ?? 0).toFixed(2) %></td>
+        <td class="text-xs"><%= o.printful?.order_id ? "#" + o.printful.order_id + " " + o.printful.status : "—" %></td>
+      </tr>
+      <% } %>
+      <% if (!it.orders.length) { %><tr><td colspan="7" class="text-center text-base-content/50 py-6">No orders yet — storefront checkout + Stripe webhook create them.</td></tr><% } %>
+    </tbody>
+  </table>
+</div>`;
+
+export function renderStores(stores: Store[], status: "all" | Store["status"]): string {
+  return renderLayout(
+    "Stores",
+    eta.renderString(STORES, { stores, status, statuses: STORE_STATUS_FILTERS }),
+  );
+}
+
+export function renderStoreDetail(
+  store: Store,
+  data: { trend?: Trend; products: Product[]; posts: BlogPost[]; runs: AgentRun[] },
+): string {
+  return renderLayout(`Store — ${store.name}`, eta.renderString(STORE_DETAIL, { store, ...data }));
+}
+
+export function renderRefreshProposals(proposals: RefreshProposal[]): string {
+  return renderLayout("Refresh proposals", eta.renderString(REFRESH_PROPOSALS, { proposals }));
+}
+
+export function renderOrders(orders: Order[]): string {
+  return renderLayout("Orders", eta.renderString(ORDERS, { orders }));
 }

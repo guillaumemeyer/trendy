@@ -61,14 +61,7 @@ migrate(
           required: true,
           system: false,
           type: "select",
-          values: [
-            "strategy_review",
-            "building",
-            "store_review",
-            "live",
-            "paused",
-            "archived",
-          ],
+          values: ["strategy_review", "building", "store_review", "live", "paused", "archived"],
         },
         {
           hidden: false,

@@ -212,11 +212,7 @@
         "required": false,
         "system": false,
         "type": "select",
-        "values": [
-          "Tier 1",
-          "Tier 2",
-          "Tier 3"
-        ]
+        "values": ["Tier 1", "Tier 2", "Tier 3"]
       }
     ],
     "indexes": [],

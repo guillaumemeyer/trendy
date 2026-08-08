@@ -12,6 +12,13 @@
 
 import { logger } from "@trendy/logging";
 import {
+  type KpiEvidence,
+  PocketBaseOpsStore,
+  type ReassessReport,
+  recalibrateWeights,
+  runWeeklyReassessment,
+} from "@trendy/operate";
+import {
   createStageExecutor,
   type M1PipelineReport,
   PocketBaseTrendyStore,
@@ -22,10 +29,27 @@ import { createClient, getPocketBase, open } from "@trendy/pocketbase";
 import type {
   AgentRun,
   AgentRunStatus,
+  BlogPost,
+  Order,
+  Product,
+  RefreshProposal,
   ScoringWeights,
   SourcesEnabled,
+  Store,
   Trend,
 } from "@trendy/shared";
+import {
+  type ApproveLiveReport,
+  approveLive,
+  approveStrategy,
+  type BuildPipelineReport,
+  type ChatRefinementResult,
+  createStrategyDeps,
+  runBuildPipeline,
+  runChatRefinement,
+  runStrategyPipeline,
+  type StrategyPipelineReport,
+} from "@trendy/strategy";
 
 export interface TrendFilters {
   status?: Trend["status"] | "all";
@@ -50,6 +74,8 @@ export interface SettingsSnapshot {
   sourcesEnabled: SourcesEnabled;
   domains: Record<string, string>;
   llmModel: string;
+  /** Outcome-loop recalibration suggestion (PRD §4.10 AC2). */
+  recalibrationSuggestion?: { weights: ScoringWeights; rationale: string; at: string };
 }
 
 export interface BackofficeContext {
@@ -75,6 +101,28 @@ export interface BackofficeContext {
     store?: string;
     note?: string;
   }): Promise<Record<string, unknown>>;
+  // ─── M2: stores / strategy / build / live (PRD §4.5–§4.7) ─────────────────
+  listStores(status?: Store["status"] | "all"): Promise<Store[]>;
+  getStore(idOrSlug: string): Promise<Store | undefined>;
+  runStrategyForTrend(trendId: string): Promise<StrategyPipelineReport>;
+  selectBrandVariant(storeId: string, variantSlug: string): Promise<Store>;
+  chatRefinement(storeId: string, message: string): Promise<ChatRefinementResult>;
+  approveStrategy(storeId: string): Promise<Store>;
+  runBuild(storeId: string): Promise<BuildPipelineReport>;
+  approveLive(storeId: string): Promise<ApproveLiveReport>;
+  listProductsByStore(storeId: string): Promise<Product[]>;
+  listBlogPostsByStore(storeId: string): Promise<BlogPost[]>;
+  listOrders(limit?: number): Promise<Order[]>;
+  // ─── M2: operate & optimize (PRD §4.10, §4.10.1) ──────────────────────────
+  listRefreshProposals(limit?: number): Promise<RefreshProposal[]>;
+  approveRefreshProposal(id: string): Promise<RefreshProposal>;
+  dismissRefreshProposal(id: string): Promise<RefreshProposal>;
+  runReassessment(): Promise<ReassessReport>;
+  runOutcomeLoop(): Promise<{
+    weights: ScoringWeights;
+    rationale: string;
+    evidence: { converting: number; nonConverting: number };
+  }>;
 }
 
 /** Normalize PocketBase's space-separated date format to ISO. */
@@ -247,6 +295,9 @@ export class PocketBaseBackofficeContext implements BackofficeContext {
       sourcesEnabled: (byKey.get("sources.enabled") ?? {}) as SourcesEnabled,
       domains: (byKey.get("domains") ?? {}) as Record<string, string>,
       llmModel: (byKey.get("llm.model") ?? "grok-4.5") as string,
+      recalibrationSuggestion: byKey.get("scoring.recalibration_suggestion") as
+        | SettingsSnapshot["recalibrationSuggestion"]
+        | undefined,
     };
   }
 
@@ -304,5 +355,274 @@ export class PocketBaseBackofficeContext implements BackofficeContext {
     await this.admin();
     const pb = getPocketBase();
     return pb.collection("spend_entries").create<Record<string, unknown>>(entry);
+  }
+
+  // ─── M2: stores / strategy / build / live ─────────────────────────────────
+
+  async listStores(status: Store["status"] | "all" = "all"): Promise<Store[]> {
+    await this.admin();
+    const pb = getPocketBase();
+    const records = await pb.collection("stores").getFullList<Record<string, unknown>>({
+      filter: status && status !== "all" ? `status="${status}"` : undefined,
+      sort: "-created",
+      requestKey: null,
+    });
+    return records.map((r) => ({
+      ...(stripManaged(r) as unknown as Store),
+      id: (r as { id: string }).id,
+    }));
+  }
+
+  /** Resolve a store id, accepting a raw id or a slug. */
+  private async resolveStoreId(ref: string): Promise<string | undefined> {
+    const pb = getPocketBase();
+    try {
+      const record = await pb.collection("stores").getOne<Record<string, unknown>>(ref, {
+        requestKey: null,
+      });
+      return (record as { id: string }).id;
+    } catch {
+      const records = await pb.collection("stores").getFullList<Record<string, unknown>>({
+        filter: `slug="${ref}"`,
+        requestKey: null,
+      });
+      return (records[0] as { id?: string } | undefined)?.id;
+    }
+  }
+
+  async getStore(idOrSlug: string): Promise<Store | undefined> {
+    await this.admin();
+    const realId = await this.resolveStoreId(idOrSlug);
+    if (!realId) return undefined;
+    const pb = getPocketBase();
+    try {
+      const record = await pb.collection("stores").getOne<Record<string, unknown>>(realId, {
+        requestKey: null,
+      });
+      return { ...(stripManaged(record) as unknown as Store), id: (record as { id: string }).id };
+    } catch {
+      return undefined;
+    }
+  }
+
+  async runStrategyForTrend(trendId: string): Promise<StrategyPipelineReport> {
+    await this.admin();
+    const trend = await this.getTrend(trendId);
+    if (!trend) throw new Error("Trend not found");
+    if (trend.status !== "approved") {
+      throw new Error(`Only approved trends can spawn stores (got '${trend.status}') — PRD §3.4.`);
+    }
+    const report = await runStrategyPipeline(trend, createStrategyDeps());
+    logger.info(
+      { trend: trend.slug, store: report.store.slug },
+      "backoffice: strategy package generated",
+    );
+    return report;
+  }
+
+  async selectBrandVariant(storeId: string, variantSlug: string): Promise<Store> {
+    await this.admin();
+    const store = await this.getStore(storeId);
+    if (!store) throw new Error("Store not found");
+    const variant = store.branding?.variants.find((v) => v.slug === variantSlug);
+    if (!variant) throw new Error(`Unknown brand variant '${variantSlug}'`);
+    const pb = getPocketBase();
+    const updated = await pb.collection("stores").update<Record<string, unknown>>(
+      store.id!,
+      {
+        selection: { ...store.selection, brand_variant: variantSlug },
+        branding: { ...store.branding, selected_variant: variantSlug },
+        tone: variant.tone,
+      },
+      { requestKey: null },
+    );
+    logger.info({ store: store.slug, variant: variantSlug }, "backoffice: brand variant selected");
+    return { ...(stripManaged(updated) as unknown as Store), id: (updated as { id: string }).id };
+  }
+
+  async chatRefinement(storeId: string, message: string): Promise<ChatRefinementResult> {
+    await this.admin();
+    const store = await this.getStore(storeId);
+    if (!store) throw new Error("Store not found");
+    return runChatRefinement(store, message, createStrategyDeps());
+  }
+
+  async approveStrategy(storeId: string): Promise<Store> {
+    await this.admin();
+    const store = await this.getStore(storeId);
+    if (!store) throw new Error("Store not found");
+    return approveStrategy(store, createStrategyDeps());
+  }
+
+  async runBuild(storeId: string): Promise<BuildPipelineReport> {
+    await this.admin();
+    const store = await this.getStore(storeId);
+    if (!store) throw new Error("Store not found");
+    return runBuildPipeline(store, createStrategyDeps());
+  }
+
+  async approveLive(storeId: string): Promise<ApproveLiveReport> {
+    await this.admin();
+    const store = await this.getStore(storeId);
+    if (!store) throw new Error("Store not found");
+    return approveLive(store, createStrategyDeps());
+  }
+
+  async listProductsByStore(storeId: string): Promise<Product[]> {
+    await this.admin();
+    const pb = getPocketBase();
+    const records = await pb.collection("products").getFullList<Record<string, unknown>>({
+      filter: `store="${storeId}"`,
+      sort: "created",
+      requestKey: null,
+    });
+    return records.map((r) => ({
+      ...(stripManaged(r) as unknown as Product),
+      id: (r as { id: string }).id,
+    }));
+  }
+
+  async listBlogPostsByStore(storeId: string): Promise<BlogPost[]> {
+    await this.admin();
+    const pb = getPocketBase();
+    const records = await pb.collection("blog_posts").getFullList<Record<string, unknown>>({
+      filter: `store="${storeId}"`,
+      sort: "created",
+      requestKey: null,
+    });
+    return records.map((r) => ({
+      ...(stripManaged(r) as unknown as BlogPost),
+      id: (r as { id: string }).id,
+      published_at: toIso((r as { published_at?: unknown }).published_at),
+    }));
+  }
+
+  async listOrders(limit = 100): Promise<Order[]> {
+    await this.admin();
+    const pb = getPocketBase();
+    const records = await pb.collection("orders").getFullList<Record<string, unknown>>({
+      sort: "-created",
+      requestKey: null,
+      perPage: limit,
+    });
+    return records.map((r) => ({
+      ...(stripManaged(r) as unknown as Order),
+      id: (r as { id: string }).id,
+    }));
+  }
+
+  // ─── M2: operate & optimize ───────────────────────────────────────────────
+
+  async listRefreshProposals(limit = 50): Promise<RefreshProposal[]> {
+    await this.admin();
+    const ops = new PocketBaseOpsStore();
+    return ops.listRefreshProposals(limit);
+  }
+
+  async approveRefreshProposal(id: string): Promise<RefreshProposal> {
+    await this.admin();
+    const pb = getPocketBase();
+    const updated = await pb
+      .collection("refresh_proposals")
+      .update<Record<string, unknown>>(id, { status: "approved" }, { requestKey: null });
+    return {
+      ...(stripManaged(updated) as unknown as RefreshProposal),
+      id: (updated as { id: string }).id,
+    };
+  }
+
+  async dismissRefreshProposal(id: string): Promise<RefreshProposal> {
+    await this.admin();
+    const pb = getPocketBase();
+    const updated = await pb
+      .collection("refresh_proposals")
+      .update<Record<string, unknown>>(id, { status: "dismissed" }, { requestKey: null });
+    return {
+      ...(stripManaged(updated) as unknown as RefreshProposal),
+      id: (updated as { id: string }).id,
+    };
+  }
+
+  async runReassessment(): Promise<ReassessReport> {
+    await this.admin();
+    const report = await runWeeklyReassessment({ store: new PocketBaseOpsStore() });
+    logger.info(
+      { period: report.period, proposals: report.proposals },
+      "backoffice: reassessment run",
+    );
+    return report;
+  }
+
+  async runOutcomeLoop(): Promise<{
+    weights: ScoringWeights;
+    rationale: string;
+    evidence: { converting: number; nonConverting: number };
+  }> {
+    await this.admin();
+    const pb = getPocketBase();
+    const liveStores = await pb.collection("stores").getFullList<Record<string, unknown>>({
+      filter: 'status="live"',
+      requestKey: null,
+    });
+    const evidence: KpiEvidence[] = [];
+    for (const record of liveStores) {
+      const store = record as unknown as { id: string; slug: string; trend: string };
+      const orders = await pb.collection("orders").getFullList<Record<string, unknown>>({
+        filter: `store="${store.id}"`,
+        requestKey: null,
+      });
+      const trend = await this.getTrend(store.trend);
+      evidence.push({
+        store: store.slug,
+        trend: store.trend,
+        orders: orders.length,
+        revenue: orders.reduce(
+          (sum, o) => sum + Number((o as { amounts?: { total?: number } }).amounts?.total ?? 0),
+          0,
+        ),
+        conversions: orders.filter((o) => (o as { status?: string }).status === "fulfilled").length,
+        dimensions: {
+          velocity: trend?.score_velocity ?? 0,
+          sensitivity: trend?.score_sensitivity ?? 0,
+          competition: trend?.score_competition ?? 0,
+          sustainability: trend?.score_sustainability ?? 0,
+        },
+      });
+    }
+    const recalibration = recalibrateWeights(evidence);
+
+    // Persist the suggestion (never auto-applied — PRD §4.10 AC2 "writes suggestions").
+    const existing = await pb.collection("settings").getFullList<Record<string, unknown>>({
+      filter: 'key="scoring.recalibration_suggestion"',
+      requestKey: null,
+    });
+    const payload = {
+      weights: recalibration.weights,
+      rationale: recalibration.rationale,
+      at: new Date().toISOString(),
+    };
+    if (existing[0]) {
+      await pb.collection("settings").update<Record<string, unknown>>(
+        (existing[0] as { id: string }).id,
+        {
+          value: payload,
+        },
+        { requestKey: null },
+      );
+    } else {
+      await pb.collection("settings").create<Record<string, unknown>>({
+        key: "scoring.recalibration_suggestion",
+        value: payload,
+      });
+    }
+    logger.info(
+      { stores: evidence.length },
+      "backoffice: outcome-loop recalibration suggestion written",
+    );
+    return {
+      weights: recalibration.weights,
+      rationale: recalibration.rationale,
+      evidence: recalibration.evidence,
+    };
   }
 }

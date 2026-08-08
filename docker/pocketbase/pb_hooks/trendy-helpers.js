@@ -23,7 +23,7 @@ module.exports = {
   // Headers dict helper: normalized lowercase/underscore keys.
   header(e, name) {
     const ri = typeof e.requestInfo === "function" ? e.requestInfo() : null;
-    if (!ri || !ri.headers) return "";
+    if (!ri?.headers) return "";
     const key = name.toLowerCase().replace(/-/g, "_");
     const v = ri.headers[key];
     return v === undefined || v === null ? "" : String(v);

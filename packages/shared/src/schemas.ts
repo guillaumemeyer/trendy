@@ -348,6 +348,14 @@ export const StorePrintfulSchema = z
   .default(() => ({ product_ids: [] }));
 export type StorePrintful = z.infer<typeof StorePrintfulSchema>;
 
+export const StoreSearchSchema = z.object({
+  minisearch_index: z.string().optional(),
+  /** Build-stage SEO artifacts (PRD §4.6 AC3) — serialized sitemap + schema. */
+  sitemap: z.string().optional(),
+  schema: z.record(z.string(), z.unknown()).optional(),
+});
+export type StoreSearch = z.infer<typeof StoreSearchSchema>;
+
 export const StoreSchema = z.object({
   id: z.string().optional(),
   trend: z.string(),
@@ -360,7 +368,7 @@ export const StoreSchema = z.object({
   tone: Tone.optional(),
   urls: StoreUrlsSchema.optional(),
   analytics: StoreAnalyticsSchema.optional(),
-  search: z.object({ minisearch_index: z.string().optional() }).optional(),
+  search: StoreSearchSchema.optional(),
   checkout: StoreCheckoutSchema,
   printful: StorePrintfulSchema,
 });
@@ -384,6 +392,10 @@ export const ProductPrintfulSchema = z.object({
   catalog_variant_ids: z.array(z.number()).default([]),
   sync_id: z.number().optional(),
   external_id: z.string().optional(),
+  /** LOW-RES preview mockup URL (strategy stage — PRD §4.5, nothing live). */
+  preview_url: z.string().optional(),
+  /** Final HD mockup URL — set only at Store review approval (PRD §4.7). */
+  mockup_url: z.string().optional(),
 });
 export type ProductPrintful = z.infer<typeof ProductPrintfulSchema>;
 
@@ -413,6 +425,8 @@ export const BlogSeoSchema = z.object({
   title: z.string().default(""),
   meta: z.string().default(""),
   schema: z.record(z.string(), z.unknown()).default({}),
+  /** Unsplash illustration URL (PRD §6.9) — stored here as a URL string. */
+  illustration: z.string().optional(),
 });
 export type BlogSeo = z.infer<typeof BlogSeoSchema>;
 

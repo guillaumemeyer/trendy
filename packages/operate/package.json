@@ -1,0 +1,18 @@
+{
+  "name": "@trendy/operate",
+  "description": "M2 operate & optimize — weekly trend reassessment (suggest-only refresh_proposals, PRD §4.10.1) + outcome-loop weight recalibration from KPI evidence (PRD §4.10).",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "lint": "biome check .",
+    "lint:fix": "biome check . --write"
+  },
+  "dependencies": {
+    "@trendy/logging": "workspace:*",
+    "@trendy/pocketbase": "workspace:*",
+    "@trendy/shared": "workspace:*",
+    "@trendy/strategy": "workspace:*"
+  }
+}

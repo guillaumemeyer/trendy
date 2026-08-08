@@ -14,9 +14,11 @@
   "dependencies": {
     "@trendy/config": "workspace:*",
     "@trendy/logging": "workspace:*",
+    "@trendy/operate": "workspace:*",
     "@trendy/pipeline": "workspace:*",
     "@trendy/pocketbase": "workspace:*",
     "@trendy/shared": "workspace:*",
+    "@trendy/strategy": "workspace:*",
     "eta": "^3.5.0",
     "pocketbase": "^0.27.1"
   }

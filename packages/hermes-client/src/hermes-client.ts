@@ -39,13 +39,13 @@ const HERMES_MAX_RETRIES = 2;
 
 export async function hermesChatWithRetry(
   prompt: string,
-  config?: HermesClientConfig & { retries?: number },
+  config?: HermesClientConfig & { retries?: number; systemPrompt?: string },
 ): Promise<HermesChatResult> {
   const client = new HermesClient(config);
   const maxRetries = config?.retries ?? HERMES_MAX_RETRIES;
 
   async function attempt(remaining: number): Promise<HermesChatResult> {
-    const result = await client.chat(prompt);
+    const result = await client.chat(prompt, { systemPrompt: config?.systemPrompt });
     if (result.ok) {
       return { ok: true, content: result.content, usage: result.usage };
     }

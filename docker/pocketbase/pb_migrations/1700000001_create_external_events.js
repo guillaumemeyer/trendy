@@ -17,7 +17,7 @@ migrate(
       fields: [
         {
           autogeneratePattern: "",
-          help: "Event name — e.g. \"Black Friday\", \"International Women's Day\", \"Coachella Weekend 1\".",
+          help: 'Event name — e.g. "Black Friday", "International Women\'s Day", "Coachella Weekend 1".',
           hidden: false,
           max: 500,
           min: 1,
@@ -149,7 +149,7 @@ migrate(
         },
         {
           autogeneratePattern: "",
-          help: "Comma-separated tags for filtering — e.g. \"US-only, Q4, gifting, fashion\".",
+          help: 'Comma-separated tags for filtering — e.g. "US-only, Q4, gifting, fashion".',
           hidden: false,
           max: 2000,
           min: 0,

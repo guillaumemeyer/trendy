@@ -31,7 +31,8 @@ migrate((app) => {
     },
     {
       title: "International Women's Day",
-      description: "Celebration of women's achievements — empowerment messaging, female-led products.",
+      description:
+        "Celebration of women's achievements — empowerment messaging, female-led products.",
       start: `${year}-03-08`,
       end: `${year}-03-08`,
       type: "cultural",

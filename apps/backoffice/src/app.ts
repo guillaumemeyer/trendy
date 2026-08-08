@@ -19,8 +19,12 @@ import {
   renderAgentRuns,
   renderLogin,
   renderManualEntry,
+  renderOrders,
   renderOverview,
+  renderRefreshProposals,
   renderSettings,
+  renderStoreDetail,
+  renderStores,
   renderTrendDetail,
   renderTrends,
 } from "./views.js";
@@ -105,6 +109,27 @@ export async function handleRequest(request: Request, ctx: BackofficeContext): P
     return htmlResponse(renderTrends(trends, filters, buildTagCloud(trends)));
   }
 
+  if (path === "/stores" && method === "GET") {
+    if (!session) return redirectLogin(url);
+    const status = (url.searchParams.get("status") ?? "all") as
+      | "all"
+      | "strategy_review"
+      | "building"
+      | "store_review"
+      | "live";
+    return htmlResponse(renderStores(await ctx.listStores(status), status));
+  }
+
+  if (path === "/refresh-proposals" && method === "GET") {
+    if (!session) return redirectLogin(url);
+    return htmlResponse(renderRefreshProposals(await ctx.listRefreshProposals(100)));
+  }
+
+  if (path === "/orders" && method === "GET") {
+    if (!session) return redirectLogin(url);
+    return htmlResponse(renderOrders(await ctx.listOrders(100)));
+  }
+
   if (path === "/trends/new" && method === "GET") {
     if (!session) return redirectLogin(url);
     return htmlResponse(renderManualEntry());
@@ -128,6 +153,21 @@ export async function handleRequest(request: Request, ctx: BackofficeContext): P
     const runs = await ctx.listAgentRuns(100);
     const trendRuns = runs.filter((r) => r.trend === trend.id || r.trend === trend.slug);
     return htmlResponse(renderTrendDetail(trend, trendRuns));
+  }
+
+  const storeMatch = path.match(/^\/stores\/([^/]+)$/);
+  if (storeMatch && method === "GET") {
+    if (!session) return redirectLogin(url);
+    const store = await ctx.getStore(storeMatch[1]!);
+    if (!store) return errorResponse("Store not found", 404);
+    const [products, posts, runs] = await Promise.all([
+      ctx.listProductsByStore(store.id!),
+      ctx.listBlogPostsByStore(store.id!),
+      ctx.listAgentRuns(100),
+    ]);
+    const storeRuns = runs.filter((r) => r.store === store.id || r.store === store.slug);
+    const trend = await ctx.getTrend(store.trend);
+    return htmlResponse(renderStoreDetail(store, { trend, products, posts, runs: storeRuns }));
   }
 
   // ── JSON API (auth-gated) ───────────────────────────────────────────────
@@ -229,6 +269,141 @@ export async function handleRequest(request: Request, ctx: BackofficeContext): P
       score: report.score.succeeded,
       analyze: report.analyze.succeeded,
     });
+  }
+
+  // ── M2: strategy for an approved trend (PRD §4.5) ────────────────────────
+  const strategyMatch = path.match(/^\/api\/trends\/([^/]+)\/strategy$/);
+  if (strategyMatch && method === "POST") {
+    try {
+      const report = await ctx.runStrategyForTrend(strategyMatch[1]!);
+      return jsonResponse(
+        {
+          store: report.store,
+          skipped: report.skipped,
+          products: report.products,
+          blogPosts: report.blogPosts,
+          concepts: report.concepts,
+          stages: report.stages,
+        },
+        report.skipped ? 200 : 201,
+      );
+    } catch (error) {
+      return errorResponse(
+        error instanceof Error ? error.message : "Strategy generation failed",
+        400,
+      );
+    }
+  }
+
+  // ── M2: stores (PRD §4.5–§4.7) ───────────────────────────────────────────
+  if (path === "/api/stores" && method === "GET") {
+    return jsonResponse({ items: await ctx.listStores() });
+  }
+
+  const storeActionMatch = path.match(/^\/api\/stores\/([^/]+)\/strategy$/);
+  if (storeActionMatch && method === "POST") {
+    const id = storeActionMatch[1]!;
+    const body = await readBody(request);
+    const action = String(body.action ?? "");
+    try {
+      if (action === "select_variant") {
+        const variant = String(body.variant ?? "");
+        if (!variant) return errorResponse("variant is required", 400);
+        return jsonResponse({ store: await ctx.selectBrandVariant(id, variant) });
+      }
+      if (action === "approve") {
+        return jsonResponse({ store: await ctx.approveStrategy(id) });
+      }
+      return errorResponse("action must be 'select_variant' or 'approve'", 400);
+    } catch (error) {
+      return errorResponse(
+        error instanceof Error ? error.message : "Store strategy action failed",
+        400,
+      );
+    }
+  }
+
+  const chatMatch = path.match(/^\/api\/stores\/([^/]+)\/chat$/);
+  if (chatMatch && method === "POST") {
+    const body = await readBody(request);
+    const message = String(body.message ?? "").trim();
+    if (!message) return errorResponse("message is required", 400);
+    try {
+      const result = await ctx.chatRefinement(chatMatch[1]!, message);
+      return jsonResponse({
+        reply: result.reply,
+        store: result.store,
+        rerunStages: result.rerunStages,
+      });
+    } catch (error) {
+      return errorResponse(error instanceof Error ? error.message : "Chat refinement failed", 400);
+    }
+  }
+
+  const reviewMatch = path.match(/^\/api\/stores\/([^/]+)\/review$/);
+  if (reviewMatch && method === "POST") {
+    const id = reviewMatch[1]!;
+    const body = await readBody(request);
+    const action = String(body.action ?? "");
+    try {
+      if (action === "build") {
+        const report = await ctx.runBuild(id);
+        return jsonResponse({
+          store: report.store,
+          products: report.products,
+          blogPosts: report.blogPosts,
+          searchIndex: report.searchIndex,
+        });
+      }
+      if (action === "approve_live") {
+        const report = await ctx.approveLive(id);
+        return jsonResponse({ store: report.store, actions: report.actions });
+      }
+      return errorResponse("action must be 'build' or 'approve_live'", 400);
+    } catch (error) {
+      return errorResponse(
+        error instanceof Error ? error.message : "Store review action failed",
+        400,
+      );
+    }
+  }
+
+  // ── M2: orders + operate (PRD §4.8, §4.10) ───────────────────────────────
+  if (path === "/api/orders" && method === "GET") {
+    return jsonResponse({ items: await ctx.listOrders(100) });
+  }
+
+  if (path === "/api/refresh-proposals" && method === "GET") {
+    return jsonResponse({ items: await ctx.listRefreshProposals(100) });
+  }
+
+  const proposalMatch = path.match(/^\/api\/refresh-proposals\/([^/]+)$/);
+  if (proposalMatch && method === "PATCH") {
+    const body = await readBody(request);
+    const status = String(body.status ?? "");
+    try {
+      const proposal =
+        status === "approved"
+          ? await ctx.approveRefreshProposal(proposalMatch[1]!)
+          : status === "dismissed"
+            ? await ctx.dismissRefreshProposal(proposalMatch[1]!)
+            : null;
+      if (!proposal) return errorResponse("status must be 'approved' or 'dismissed'", 400);
+      return jsonResponse({ proposal });
+    } catch (error) {
+      return errorResponse(
+        error instanceof Error ? error.message : "Proposal transition rejected",
+        400,
+      );
+    }
+  }
+
+  if (path === "/api/operate/reassess" && method === "POST") {
+    return jsonResponse(await ctx.runReassessment());
+  }
+
+  if (path === "/api/operate/outcome-loop" && method === "POST") {
+    return jsonResponse(await ctx.runOutcomeLoop());
   }
 
   if (path === "/api/agent-runs" && method === "GET") {

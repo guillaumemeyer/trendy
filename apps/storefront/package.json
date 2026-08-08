@@ -1,0 +1,26 @@
+{
+  "name": "@trendy/storefront",
+  "description": "Multi-tenant storefront — one Bun server serves every store by first path segment (slug); eta + Tailwind + daisyUI + Alpine.js; minisearch, GA4 gtag, Stripe Checkout + webhook (PRD §5.2, §4.8).",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "dev": "bun run src/server.ts",
+    "start": "bun run src/server.ts",
+    "lint": "biome check .",
+    "lint:fix": "biome check . --write"
+  },
+  "dependencies": {
+    "@trendy/analytics": "workspace:*",
+    "@trendy/config": "workspace:*",
+    "@trendy/logging": "workspace:*",
+    "@trendy/pocketbase": "workspace:*",
+    "@trendy/pod": "workspace:*",
+    "@trendy/search": "workspace:*",
+    "@trendy/shared": "workspace:*",
+    "@trendy/strategy": "workspace:*",
+    "eta": "^3.5.0",
+    "pocketbase": "^0.27.1"
+  }
+}
