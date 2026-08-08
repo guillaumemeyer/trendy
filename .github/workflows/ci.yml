@@ -1,0 +1,53 @@
+name: ci
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  quality:
+    name: typecheck + test + lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck (tsc --noEmit)
+        run: bunx tsc --noEmit
+
+      - name: Test (make test)
+        run: bun test
+
+      - name: Lint (make lint)
+        run: bun --filter '*' lint
+
+      - name: Lint PocketBase hooks (biome)
+        run: bunx biome check docker/pocketbase
+
+  docs:
+    name: doc-sync drift check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Implementation-plan mirror matches the PRD
+        run: bash scripts/sync-plan.sh --check
+
+      - name: Vendored memo files match sources (when memo monorepo is available)
+        run: |
+          if [[ -n "${MEMO_ROOT:-}" && -d "$MEMO_ROOT" ]]; then
+            bash sync-memo.sh --check
+          else
+            echo "MEMO_ROOT not set — skipping memo drift check (vendored files are static here)"
+          fi
+        env:
+          MEMO_ROOT: ${{ vars.MEMO_ROOT }}

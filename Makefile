@@ -17,10 +17,10 @@ migrate: ## Run PocketBase migrations (inside the running container)
 dev: dev-backoffice dev-storefront ## Run both apps in dev mode (background)
 
 dev-backoffice: ## Back-office at http://localhost:3002
-	bun run --cwd apps/backoffice dev
+	bun run --cwd apps/backoffice dev &
 
 dev-storefront: ## Storefront at http://localhost:3001
-	bun run --cwd apps/storefront dev
+	bun run --cwd apps/storefront dev &
 
 # ── Quality gates ────────────────────────────────────────────────────────────
 test: ## Run the full test suite (unit + stage tests)
