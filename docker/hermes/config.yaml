@@ -1,0 +1,18 @@
+# Trendy — Hermes gateway configuration (PRD §5.3).
+# SpaceXAI grok-4.5 via api.x.ai. The provider is auto-detected from the
+# model name; the key comes from the XAI_API_KEY env var (never stored here).
+
+model: grok-4.5
+
+# Auxiliary model work (compression, vision, web extract) inherits the
+# primary provider/model unless overridden — fine for a single-provider stack.
+auxiliary:
+  compression:
+    provider: auto
+    model: ""
+  vision:
+    provider: auto
+    model: ""
+  web_extract:
+    provider: auto
+    model: ""

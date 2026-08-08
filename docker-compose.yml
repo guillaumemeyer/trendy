@@ -69,11 +69,11 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
     volumes:
       - hermes_home:/home/hermes/.hermes
-      - ./docker/hermes/SOUL.md:/home/hermes/.hermes/SOUL.md:ro
-      - ./docker/hermes/config.yaml:/home/hermes/.hermes/config.yaml:ro
-      - ./skills:/home/hermes/.hermes/skills:ro
-      - ./docker/hermes/gateway-rules:/home/hermes/.hermes/gateway-rules:ro
-      - ./docker/hermes/scripts:/home/hermes/.hermes/scripts:ro
+      - ./docker/hermes/SOUL.md:/opt/trendy/hermes-seed/SOUL.md:ro
+      - ./docker/hermes/config.yaml:/opt/trendy/hermes-seed/config.yaml:ro
+      - ./skills:/opt/trendy/hermes-seed/skills:ro
+      - ./docker/hermes/gateway-rules:/opt/trendy/hermes-seed/gateway-rules:ro
+      - ./docker/hermes/scripts:/opt/trendy/hermes-seed/scripts:ro
       - ./docker/hermes/entrypoint.sh:/usr/local/bin/trendy-entrypoint.sh:ro
     entrypoint: ["/usr/bin/tini", "--", "/usr/local/bin/trendy-entrypoint.sh"]
     depends_on:
