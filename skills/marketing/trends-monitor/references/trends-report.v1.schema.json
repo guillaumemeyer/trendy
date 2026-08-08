@@ -1,0 +1,354 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heymemo.ai/schemas/trends-report.v1.schema.json",
+  "title": "Memo trends report v1",
+  "description": "JSON attachment for trends-monitor. Extends analysis-document.v1 envelope; skill-specific fields live under payload.",
+  "allOf": [
+    {
+      "$ref": "../../../scheduling/references/schemas/analysis-document.v1.schema.json"
+    },
+    {
+      "type": "object",
+      "required": ["skill", "payload"],
+      "properties": {
+        "skill": {
+          "type": "string",
+          "const": "trends-monitor"
+        },
+        "payload": {
+          "$ref": "#/$defs/trendsPayload"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "trendsPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_id",
+        "brand_name",
+        "geo",
+        "products",
+        "product_categories",
+        "watchlist",
+        "trends",
+        "avoid",
+        "paid_creative_patterns",
+        "period_diff",
+        "brand_safety_flags",
+        "max_trends"
+      ],
+      "properties": {
+        "schema_id": {
+          "type": "string",
+          "const": "trends-report.v1"
+        },
+        "brand_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "brand_url": {
+          "type": ["string", "null"]
+        },
+        "geo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["primary", "markets", "confidence"],
+          "properties": {
+            "primary": { "type": "string", "minLength": 1 },
+            "markets": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "confidence": {
+              "type": "string",
+              "enum": ["high", "medium", "low"]
+            },
+            "evidence": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        },
+        "products": {
+          "type": "array",
+          "description": "Concrete products or lines the brand sells (from brand docs).",
+          "items": { "type": "string" }
+        },
+        "product_categories": {
+          "type": "array",
+          "description": "Product categories / taxonomy nodes sold.",
+          "items": { "type": "string" }
+        },
+        "category_primary": {
+          "type": ["string", "null"]
+        },
+        "context_documents": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Which context docs were loaded (ids optional; names preferred for operators).",
+          "properties": {
+            "brand_strategy": { "type": ["string", "null"] },
+            "audience_discovery": { "type": ["string", "null"] },
+            "brand_messaging": { "type": ["string", "null"] },
+            "brand_dna": { "type": ["string", "null"] },
+            "competition_identification": { "type": ["string", "null"] },
+            "competitor_ads_analysis": { "type": ["string", "null"] }
+          }
+        },
+        "watchlist": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["domains", "seed_queries"],
+          "properties": {
+            "domains": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "label"],
+                "properties": {
+                  "id": { "type": "string" },
+                  "label": { "type": "string" },
+                  "rationale": { "type": "string" },
+                  "seed_queries": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  }
+                }
+              }
+            },
+            "seed_queries": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "exclude_queries": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "subreddit_seeds": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        },
+        "max_trends": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "default": 10
+        },
+        "trends": {
+          "type": "array",
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/trend" }
+        },
+        "avoid": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "reason"],
+            "properties": {
+              "name": { "type": "string" },
+              "reason": { "type": "string" },
+              "stage": {
+                "type": "string",
+                "enum": ["emerging", "rising", "peak", "fading"]
+              }
+            }
+          }
+        },
+        "paid_creative_patterns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["pattern", "lifecycle"],
+            "properties": {
+              "pattern": { "type": "string" },
+              "lifecycle": {
+                "type": "string",
+                "enum": ["new", "long_running", "mixed", "none"]
+              },
+              "competitors": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "implication": { "type": "string" },
+              "evidence": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        },
+        "period_diff": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["new", "strengthening", "weakening", "dropped"],
+          "properties": {
+            "new": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "strengthening": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "weakening": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "dropped": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        },
+        "brand_safety_flags": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["trend_name", "level", "reason"],
+            "properties": {
+              "trend_name": { "type": "string" },
+              "level": {
+                "type": "string",
+                "enum": ["caution", "do_not_ride"]
+              },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "search_radar": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "signal": { "type": "string" },
+              "source": { "type": "string" },
+              "direction": {
+                "type": "string",
+                "enum": ["rising", "flat", "fading", "unknown"]
+              },
+              "notes": { "type": "string" }
+            }
+          }
+        },
+        "x_excluded": {
+          "type": "boolean",
+          "const": true,
+          "description": "v1 always true — X/Twitter not used."
+        }
+      }
+    },
+    "trend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "type",
+        "stage",
+        "confidence",
+        "brand_relevance",
+        "opportunity",
+        "brand_safety",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable slug for period-over-period matching."
+        },
+        "name": { "type": "string", "minLength": 1 },
+        "type": {
+          "type": "string",
+          "enum": [
+            "cultural",
+            "creative_format",
+            "offer",
+            "product",
+            "search",
+            "conversation"
+          ]
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["emerging", "rising", "peak", "fading"]
+        },
+        "confidence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "brand_relevance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "opportunity": {
+          "type": "string",
+          "enum": ["act", "watch", "ignore"]
+        },
+        "brand_safety": {
+          "type": "string",
+          "enum": ["ok", "caution", "do_not_ride"]
+        },
+        "competitor_pattern": {
+          "type": "string",
+          "enum": ["new", "long_running", "mixed", "none"]
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source_class", "summary"],
+            "properties": {
+              "source_class": {
+                "type": "string",
+                "enum": [
+                  "competitor_ads",
+                  "google_trends",
+                  "keywords",
+                  "web",
+                  "reddit",
+                  "hn",
+                  "bluesky",
+                  "external_events",
+                  "brand_docs"
+                ]
+              },
+              "summary": { "type": "string" },
+              "url": { "type": ["string", "null"] },
+              "observed_at": {
+                "type": ["string", "null"],
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              }
+            }
+          }
+        },
+        "creative_implications": {
+          "type": "array",
+          "maxItems": 3,
+          "items": { "type": "string" }
+        },
+        "domains": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Watchlist domain ids this trend maps to."
+        }
+      }
+    }
+  }
+}
