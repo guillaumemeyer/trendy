@@ -6,14 +6,34 @@
 import { logger } from "@trendy/logging";
 import type { Signal, SourcesEnabled } from "@trendy/shared";
 import { fetchExternalEventsSignals } from "./external-events.js";
-import { fetchGoogleNewsSignals } from "./google-news-rss.js";
-import { fetchSerpApiTrendsSignals } from "./serpapi-trends.js";
-import { fetchXTrendsSignals } from "./x-trends.js";
+import { fetchGoogleNewsSignals, type GoogleNewsFetchResult } from "./google-news-rss.js";
+import { fetchSerpApiTrendsSignals, type SerpApiTrendsResult } from "./serpapi-trends.js";
+import { fetchXTrendsSignals, type XTrendsResult } from "./x-trends.js";
+
+export interface ExternalEventsResult {
+  ok: boolean;
+  skipped?: boolean;
+  signals: Signal[];
+  error?: string;
+}
+
+/**
+ * Injectable per-source fetchers (PRD §8 deterministic tests): when provided,
+ * they replace the default network/PB-backed fetchers for that source.
+ */
+export interface SourceFetchers {
+  google_news?: () => Promise<GoogleNewsFetchResult>;
+  serpapi_trends?: () => Promise<SerpApiTrendsResult>;
+  x_trends?: () => Promise<XTrendsResult>;
+  external_events?: () => Promise<ExternalEventsResult>;
+}
 
 export interface DetectSignalsOptions {
   sources?: Partial<SourcesEnabled>;
   /** Set when Hermes runs inside the container (POCKETBASE_URL already set). */
   pocketbaseUrl?: string;
+  /** Test seam: override the default source fetchers. */
+  fetchers?: SourceFetchers;
 }
 
 export interface DetectSignalsResult {
@@ -35,6 +55,8 @@ export async function detectSignals(
     ...options.sources,
   };
 
+  const fetchers = options.fetchers ?? {};
+
   const skipped: { ok: false; skipped: true; signals: never[]; error: string } = {
     ok: false,
     skipped: true,
@@ -42,10 +64,16 @@ export async function detectSignals(
     error: "",
   };
   const [news, serpapi, x, external] = await Promise.all([
-    sources.google_news ? fetchGoogleNewsSignals() : Promise.resolve(skipped),
-    sources.serpapi_trends ? fetchSerpApiTrendsSignals() : Promise.resolve(skipped),
-    sources.x_trends ? fetchXTrendsSignals() : Promise.resolve(skipped),
-    sources.external_events ? fetchExternalEventsSignals() : Promise.resolve(skipped),
+    sources.google_news
+      ? (fetchers.google_news ?? fetchGoogleNewsSignals)()
+      : Promise.resolve(skipped),
+    sources.serpapi_trends
+      ? (fetchers.serpapi_trends ?? fetchSerpApiTrendsSignals)()
+      : Promise.resolve(skipped),
+    sources.x_trends ? (fetchers.x_trends ?? fetchXTrendsSignals)() : Promise.resolve(skipped),
+    sources.external_events
+      ? (fetchers.external_events ?? fetchExternalEventsSignals)()
+      : Promise.resolve(skipped),
   ]);
 
   const degraded: string[] = [];

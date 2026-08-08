@@ -176,6 +176,21 @@ export const RiskFactorSchema = z.object({
 });
 export type RiskFactor = z.infer<typeof RiskFactorSchema>;
 
+// ─── Scoring stage output ────────────────────────────────────────────────────
+
+/**
+ * Combined document the scoring stage expects from the agent (PRD §4.2):
+ * per-dimension evaluation + per-category risk evaluation + risk factors.
+ * `total_score`/`risk_score`/`potential`/`fast_track` are computed by the
+ * scoring engine in code, not by the agent.
+ */
+export const ScoringOutputSchema = z.object({
+  evaluation: EvaluationSchema,
+  risk_evaluation: RiskEvaluationSchema,
+  risk_factors: z.array(RiskFactorSchema).default([]),
+});
+export type ScoringOutput = z.infer<typeof ScoringOutputSchema>;
+
 // ─── Marketing analysis ──────────────────────────────────────────────────────
 
 export const MarketSchema = z.object({
@@ -499,12 +514,15 @@ export type RefreshProposal = z.infer<typeof RefreshProposalSchema>;
 
 // ─── Agent runs ──────────────────────────────────────────────────────────────
 
+export const AgentRunStatus = z.enum(["pending", "running", "ok", "failed"]);
+export type AgentRunStatus = z.infer<typeof AgentRunStatus>;
+
 export const AgentRunSchema = z.object({
   id: z.string().optional(),
   trend: z.string().optional(),
   store: z.string().optional(),
   stage: AgentRunStage,
-  status: z.string(),
+  status: AgentRunStatus,
   hermes_run_id: z.string().optional(),
   output: z.record(z.string(), z.unknown()).default({}),
   duration_ms: z.number().default(0),
@@ -552,6 +570,7 @@ export type Settings = z.infer<typeof SettingsSchema>;
 export const validateTrendReport = TrendReportSchema.safeParse;
 export const validateEvaluation = EvaluationSchema.safeParse;
 export const validateMarketingAnalysis = MarketingAnalysisSchema.safeParse;
+export const validateScoringOutput = ScoringOutputSchema.safeParse;
 export const validateTrend = TrendSchema.safeParse;
 export const validateStore = StoreSchema.safeParse;
 export const validateProduct = ProductSchema.safeParse;

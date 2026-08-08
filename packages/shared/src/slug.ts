@@ -4,6 +4,9 @@ import { RESERVED_STOREFRONT_PATHS } from "@trendy/constants";
 
 /**
  * Sanitize a trend/store slug: lowercase, ASCII, hyphens, ≤ 64 chars.
+ * The result is always a valid slug for the pb_hooks regex
+ * `/^[a-z0-9]+(?:-[a-z0-9]+)*$/` — the 64-char slice can otherwise cut
+ * mid-word and leave a trailing hyphen (PRD §3.4 hook rules).
  * Reserved storefront paths (`/api`, `/admin`, `/_/`, `/terms`, `/privacy`)
  * and generic collisions are rejected by `isReservedSlug`.
  */
@@ -14,7 +17,8 @@ export function slugify(input: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 64);
+    .slice(0, 64)
+    .replace(/-+$/g, "");
 }
 
 /** True when a slug collides with a reserved storefront path (PRD §3.4). */

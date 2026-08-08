@@ -12,7 +12,8 @@
     "lint": "bun --filter '*' lint",
     "test": "bun test",
     "dev:backoffice": "bun run --cwd apps/backoffice dev",
-    "dev:storefront": "bun run --cwd apps/storefront dev"
+    "dev:storefront": "bun run --cwd apps/storefront dev",
+    "m1": "bun run --cwd packages/pipeline src/cli.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.7",

@@ -112,6 +112,21 @@ describe("slugify & reserved paths (PRD §2.6, §3.4)", () => {
     expect(slugify("  Café Crème  ")).toBe("cafe-creme");
   });
 
+  test("slugify output always matches the pb_hooks slug regex (no trailing hyphen at the 64-char cap)", () => {
+    // 63 'a's + " bbb" → the 64-char slice would previously end in "-".
+    const long = `${"a".repeat(63)} bbb`;
+    const slug = slugify(long);
+    expect(slug.length).toBeLessThanOrEqual(64);
+    expect(slug.endsWith("-")).toBe(false);
+    expect(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)).toBe(true);
+
+    const dashed = `${"abc-".repeat(30)}xyz`;
+    const slug2 = slugify(dashed);
+    expect(slug2.length).toBeLessThanOrEqual(64);
+    expect(slug2.endsWith("-")).toBe(false);
+    expect(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug2)).toBe(true);
+  });
+
   test("reserved storefront paths are rejected", () => {
     expect(isReservedSlug("api")).toBe(true);
     expect(isReservedSlug("admin")).toBe(true);
