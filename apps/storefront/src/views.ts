@@ -49,8 +49,8 @@ const LAYOUT = `<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= it.title %> — <%= it.storeName %></title>
   <meta name="description" content="<%= it.meta %>">
-  <%- it.gtag %>
-  <%- it.schema %>
+  <%~ it.gtag %>
+  <%~ it.schema %>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdn.jsdelivr.net/npm/daisyui@4/dist/full.min.css" rel="stylesheet" type="text/css">
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
@@ -164,7 +164,7 @@ const HOME = `<section class="hero bg-base-100 rounded-box shadow-sm mb-6">
         <% if (card.compareAt) { %><span class="text-sm text-base-content/40 line-through"><%= money(card.compareAt) %></span><% } %>
       </div>
       <button class="btn btn-primary btn-sm"
-        x-data="{ card: <%- JSON.stringify(card) %> }"
+        x-data="{ card: <%~ JSON.stringify(card) %> }"
         x-on:click="$store.cart.add(card); trendyTrack('add_to_cart', { product: card.name, price: card.price, store_dimension: '<%= it.slug %>' })">
         Add to cart
       </button>
@@ -215,7 +215,7 @@ const COLLECTION_DETAIL = `<a href="/<%= it.slug %>/collections" class="link tex
         <% if (card.compareAt) { %><span class="text-sm text-base-content/40 line-through"><%= money(card.compareAt) %></span><% } %>
       </div>
       <button class="btn btn-primary btn-sm"
-        x-data="{ card: <%- JSON.stringify(card) %> }"
+        x-data="{ card: <%~ JSON.stringify(card) %> }"
         x-on:click="$store.cart.add(card); trendyTrack('add_to_cart', { product: card.name, price: card.price, store_dimension: '<%= it.slug %>' })">
         Add to cart
       </button>
@@ -250,7 +250,7 @@ const PDP = `<a href="/<%= it.slug %>/collections" class="link text-sm mb-3 inli
         <p>Min. price guardrail applied: unit economics verified at publish ($29.99+).</p>
       </div>
       <button class="btn btn-primary btn-lg mt-2"
-        x-data="{ card: <%- JSON.stringify(it.card) %> }"
+        x-data="{ card: <%~ JSON.stringify(it.card) %> }"
         x-on:click="$store.cart.add(card); trendyTrack('add_to_cart', { product: card.name, price: card.price, store_dimension: '<%= it.slug %>' })">
         Add to cart — <%= money(it.card.price) %>
       </button>

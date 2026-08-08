@@ -307,6 +307,10 @@ describe("storefront routes (PRD §5.2)", () => {
     expect(html).toContain("Classic Tee");
     expect(html).toContain("Ceramic Mug");
     expect(html).toContain("Latest from the blog");
+    // SEO: GA4 gtag + JSON-LD schema must render (regression: eta raw tag is <%~ %>).
+    expect(html).toContain("G-TEST123");
+    expect(html).toContain('type="application/ld+json"');
+    expect(html).toContain("schema.org");
   });
 
   test("unknown tenant renders the store-not-found page", async () => {
@@ -362,7 +366,10 @@ describe("storefront routes (PRD §5.2)", () => {
     const ctx = new MemoryStorefrontContext();
     const byId = await handleRequest(new Request("http://localhost/field-hearth/products/p2"), ctx);
     expect(byId.status).toBe(200);
-    expect(await byId.text()).toContain("Ceramic Mug");
+    const byIdHtml = await byId.text();
+    expect(byIdHtml).toContain("Ceramic Mug");
+    // Alpine card JSON must render raw into x-data (regression: eta raw tag is <%~ %>).
+    expect(byIdHtml).toContain('x-data="{ card:');
 
     const byIndex = await handleRequest(
       new Request("http://localhost/field-hearth/products/1"),
