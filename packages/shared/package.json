@@ -1,0 +1,16 @@
+{
+  "name": "@trendy/shared",
+  "description": "Zod schemas, scoring engine, status machines, clustering and sanitization shared across Trendy (PRD §3, §4.2).",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "lint": "biome check .",
+    "lint:fix": "biome check . --write"
+  },
+  "dependencies": {
+    "@trendy/constants": "workspace:*",
+    "zod": "^4.4.3"
+  }
+}

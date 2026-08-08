@@ -1,0 +1,32 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies
+node_modules/
+
+# Build artifacts
+dist/
+build/
+*.tsbuildinfo
+
+# Runtime data
+pb_data/
+logs/
+data/
+coverage/
+
+# OS / editor noise
+.DS_Store
+._.DS_Store
+*.log
+.tmp/
+.vscode/
+.idea/
+
+# Playwright
+playwright-report/
+test-results/
