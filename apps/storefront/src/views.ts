@@ -104,6 +104,17 @@ const LAYOUT = `<!DOCTYPE html>
     <%~ it.body %>
   </main>
   <footer class="footer footer-center p-4 bg-base-100 text-base-content/60 text-sm">
+    <form class="flex flex-col sm:flex-row items-center gap-2" x-data
+      x-on:submit.prevent="
+        const input = $event.target.querySelector('input[type=email]');
+        trendyTrack('newsletter_subscribe', { email: input.value, store_dimension: '<%= it.slug %>' });
+        input.disabled = true;
+        $event.target.querySelector('button').textContent = 'Subscribed ✓';
+      ">
+      <label class="text-xs font-semibold">Newsletter</label>
+      <input type="email" required placeholder="you@example.com" class="input input-bordered input-sm w-56">
+      <button class="btn btn-primary btn-sm" type="submit">Subscribe</button>
+    </form>
     <div class="flex gap-4">
       <a class="link" href="/terms">Terms</a>
       <a class="link" href="/privacy">Privacy</a>
@@ -329,7 +340,11 @@ const SEARCH = `<h1 class="text-2xl font-bold mb-4">Search</h1>
 // ─── Cart ────────────────────────────────────────────────────────────────────
 
 const CART = `<h1 class="text-2xl font-bold mb-4">Cart</h1>
-<div class="card bg-base-100 shadow-sm" x-data>
+<div class="alert alert-success mb-4" x-data x-show="new URLSearchParams(location.search).get('status') === 'success'">
+  <span>Thanks — your order is confirmed! We&rsquo;ll email you when it ships.</span>
+</div>
+<div class="card bg-base-100 shadow-sm" x-data
+  x-init="if (new URLSearchParams(location.search).get('status') === 'success') { const v = $store.cart.subtotal(); if (v > 0) trendyTrack('purchase', { value: v, store_dimension: '<%= it.slug %>' }); $store.cart.clear(); }">
   <div class="card-body">
     <template x-if="$store.cart.items.length === 0">
       <div class="py-8 text-center text-base-content/50">

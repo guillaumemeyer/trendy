@@ -4,6 +4,7 @@ import { buildStoreDocs, StoreSearchIndex } from "@trendy/search";
 import type { BlogPost, Order, Product, Store } from "@trendy/shared";
 import { handleRequest } from "../app.js";
 import type { StorefrontContext } from "../context.js";
+import { sendOrderConfirmation } from "../messages.js";
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -428,6 +429,34 @@ describe("storefront routes (PRD §5.2)", () => {
     expect(html).toContain("/field-hearth/api/checkout");
   });
 
+  test("cart success return wires the GA4 purchase event (PRD §5.2 event contract)", async () => {
+    const res = await handleRequest(
+      new Request("http://localhost/field-hearth/cart"),
+      new MemoryStorefrontContext(),
+    );
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    // Banner + purchase event only fire when Stripe redirects back with ?status=success.
+    expect(html).toContain("Thanks — your order is confirmed");
+    expect(html).toContain("get('status') === 'success'");
+    expect(html).toContain("trendyTrack('purchase'");
+    expect(html).toContain("store_dimension: 'field-hearth'");
+    expect(html).toContain("$store.cart.clear()");
+  });
+
+  test("every tenant page footer wires the GA4 newsletter_subscribe event (PRD §5.2)", async () => {
+    const res = await handleRequest(
+      new Request("http://localhost/field-hearth"),
+      new MemoryStorefrontContext(),
+    );
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("trendyTrack('newsletter_subscribe'");
+    expect(html).toContain("input[type=email]");
+    expect(html).toContain("store_dimension: 'field-hearth'");
+    expect(html).toContain("Subscribed");
+  });
+
   test("sitemap.xml serves the build-stage sitemap", async () => {
     const res = await handleRequest(
       new Request("http://localhost/field-hearth/sitemap.xml"),
@@ -521,5 +550,29 @@ describe("storefront checkout + webhook (PRD §4.8)", () => {
     });
     const res = await postWebhook(ctx, payload);
     expect(res.status).toBe(403);
+  });
+});
+
+describe("order-confirmation email (PRD §4.6 messages)", () => {
+  test("sendOrderConfirmation degrades to a logged skip without SMTP config", async () => {
+    const saved: Record<string, string | undefined> = {};
+    for (const key of ["SMTP_HOST", "SMTP_USER", "SMTP_PASS"] as const) {
+      saved[key] = process.env[key];
+      delete process.env[key];
+    }
+    try {
+      const result = await sendOrderConfirmation({
+        to: "ada@example.com",
+        storeName: "Field & Hearth",
+        orderId: "o1",
+      });
+      expect(result.ok).toBe(false);
+      expect(result.skipped).toBe(true);
+    } finally {
+      for (const [key, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
   });
 });

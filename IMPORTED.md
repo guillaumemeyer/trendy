@@ -18,6 +18,30 @@ update with `./sync-memo.sh`. Drift and deviations are documented in
 | `skills/shared/agents/marketing-strategist.md` | `skills/shared/agents/marketing-strategist.md` | Vendor as-is |
 | `skills/shared/agents/design-engineer.md` | `skills/shared/agents/design-engineer.md` | Vendor as-is |
 
+### Skills — adapted (PRD §10.1, M2 milestone)
+
+The M2 stage skills are Trendy-native **adaptations**: same methodology as the
+memo skill, rewritten to target Trendy's own packages (PocketBase, Hermes,
+`@trendy/*`) instead of the Memo platform. They are **not** byte-vendored, so
+`sync-memo.sh` does not track them; the mapping is documented here and in
+`ADAPTATIONS.md`. `tests/skill-refs.test.ts` verifies every `dependencies:`
+reference in the whole `skills/` tree resolves.
+
+| Trendy path | Memo source | Action |
+|---|---|---|
+| `skills/brand/brand-strategy/SKILL.md` | `brand/brand-strategy` | Adapt |
+| `skills/creative/creative-concepts/SKILL.md` | `creative/creative-concepts` | Adapt |
+| `skills/creative/creative-image-art-direction/SKILL.md` | `creative/creative-image-art-direction` | Adapt |
+| `skills/creative/creative-image-tech-specs/SKILL.md` | `creative/creative-image-tech-specs` | Adapt |
+| `skills/creative/creative-brief-organic/SKILL.md` | `creative/creative-brief-organic` | Adapt |
+| `skills/images/images-generation/SKILL.md` | `images/images-generation` | Adapt |
+| `skills/medias/media-asset-tagging/SKILL.md` | `medias/media-asset-tagging` | Adapt |
+| `skills/seo/daily-seo-analysis/SKILL.md` | `seo/daily-seo-analysis` | Adapt |
+| `skills/aeo-geo/aeo-geo-optimization/SKILL.md` | `aeo-geo/aeo-geo-optimization` | Adapt |
+| `skills/google/google-analytics/SKILL.md` | `google/google-analytics` | Adapt |
+| `skills/design/impeccable/SKILL.md` | `design/impeccable` | Adapt |
+| `skills/content/organic-content-pipeline/SKILL.md` | `content/organic-content-pipeline` | Adapt |
+
 ## Packages (PRD §10.2)
 
 | Trendy package | Memo source | Action |

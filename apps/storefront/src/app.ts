@@ -18,6 +18,7 @@ import { StoreSearchIndex } from "@trendy/search";
 import { type Order, type Product, type Store, slugify } from "@trendy/shared";
 import { buildCollections, hashSeed } from "@trendy/strategy";
 import type { StorefrontContext } from "./context.js";
+import { sendOrderConfirmation } from "./messages.js";
 import {
   renderBlogDetail,
   renderBlogList,
@@ -206,6 +207,20 @@ async function handleStripeWebhook(request: Request, ctx: StorefrontContext): Pr
       "storefront: webhook processing failed",
     );
     return jsonResponse({ ok: false, error: result.error }, 500);
+  }
+  // After-sell / order-confirmation message (PRD §4.6 "Messages") — fire and
+  // forget; degrades to a logged skip when SMTP is not configured.
+  if (result.ok && result.order) {
+    const customerEmail = parsed.data?.object?.customer_details?.email;
+    if (customerEmail) {
+      void sendOrderConfirmation({
+        to: customerEmail,
+        storeName: store.name,
+        orderId: result.order.id ?? "",
+      }).catch((error: unknown) =>
+        logger.error({ error: String(error) }, "storefront: order confirmation failed"),
+      );
+    }
   }
   return jsonResponse({
     ok: true,

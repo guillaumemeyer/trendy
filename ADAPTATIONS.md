@@ -25,12 +25,24 @@ anti-slop) but target Trendy's own persistence and packages:
 | *(new)* | `skills/trendy/google-news-rss` | Key-free source per PRD §4.1/§6.6 |
 | *(new)* | `skills/trendy/x-trends` | X API v2 per PRD §4.1/§6.8 (memo trends-monitor excluded X in v1) |
 | *(new)* | `skills/trendy/external-events-manager` | Curated events per PRD §4.1/§5.4 |
-| `brand/*`, `creative/*`, `images/*`, `content/*`, `seo/*`, `email/*`, `design/*`, `google/*`, `website/*`, `files/*`, `customers/*`, `competition/*`, `marketing/audience-*`, `marketing/launch-strategy`, `marketing/marketing-*`, `runtime/kernel`, `runtime/chat` | — | **Not vendored in M1.** The PRD §10.1 table lists them as Adapt for M2 stages; the M2 skills (`store-strategy`, `store-build`, `creative-chat`, `trend-reassessment`) reference them by name as dependencies, and they are vendored/adapted in the M2 milestone before the relevant cron jobs go live. |
+| `brand/brand-strategy` | `skills/brand/brand-strategy` | 3 brand variants (conservative/catchy/aggressive) per PRD §4.4 |
+| `creative/creative-concepts` | `skills/creative/creative-concepts` | 6 concepts × 3 variants (18/trend) at Strategy, single dominant motif per PRD §4.4 |
+| `creative/creative-image-art-direction` | `skills/creative/creative-image-art-direction` | Art direction consistent with the selected brand variant's DESIGN.md |
+| `creative/creative-image-tech-specs` | `skills/creative/creative-image-tech-specs` | Printful production specs (DPI, format, size, safe zones) per product type, used by Build (PRD §4.6 AC2) |
+| `creative/creative-brief-organic` | `skills/creative/creative-brief-organic` | Organic blog brief: angle, audience, SEO target, CTA laddering to store products |
+| `images/images-generation` | `skills/images/images-generation` | LOW-RES previews at Strategy, HIGH-DEF + print files at Build, bounded cost (previews first) |
+| `medias/media-asset-tagging` | `skills/medias/media-asset-tagging` | Per-asset store/trend/product-type/usage tags, queryable across stores and stages |
+| `seo/daily-seo-analysis` | `skills/seo/daily-seo-analysis` | Weekly post-live SEO/AEO review per store; fixes written back to the store's seo fields |
+| `aeo-geo/aeo-geo-optimization` | `skills/aeo-geo/aeo-geo-optimization` | AEO/GEO pass at Build: schema markup, structured Q&A, entity coverage |
+| `google/google-analytics` | `skills/google/google-analytics` | GA4 wiring contract: shared property, gtag.js, store custom dimension, 8 custom events (PRD §6.3) |
+| `design/impeccable` | `skills/design/impeccable` | Design critique/polish pass before a store moves to store review |
+| `content/organic-content-pipeline` | `skills/content/organic-content-pipeline` | 6 drafts at Strategy → final at Build → publish 3/week after live, each with SEO/AEO/GEO meta |
 
 Rationale: vendoring ~100 Memo-platform-coupled skills wholesale would import
 dead references (none of their `data-access`/`scheduling`/`devops` dependencies
 exist in Trendy) and fail the "clean source" gate. The M1+M2 Trendy skills are
-self-contained and reference only Trendy packages + vendored reference docs.
+self-contained and reference only Trendy packages + vendored reference docs;
+`tests/skill-refs.test.ts` enforces that no `dependencies:` reference dangles.
 
 ### Vendored references
 

@@ -32,6 +32,7 @@
       "dependencies": {
         "@trendy/analytics": "workspace:*",
         "@trendy/config": "workspace:*",
+        "@trendy/email": "workspace:*",
         "@trendy/logging": "workspace:*",
         "@trendy/pocketbase": "workspace:*",
         "@trendy/pod": "workspace:*",
