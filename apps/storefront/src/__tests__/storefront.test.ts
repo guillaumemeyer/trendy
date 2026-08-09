@@ -364,6 +364,19 @@ describe("storefront routes (PRD §5.2)", () => {
     const teeHtml = await tees.text();
     expect(teeHtml).toContain("Classic Tee");
     expect(teeHtml).not.toContain("Ceramic Mug");
+
+    // Accessories slug (from buildCollections) maps to product type "other"
+    // (regression: filter used slug "other" and left the page empty).
+    const accessories = await handleRequest(
+      new Request("http://localhost/field-hearth/collections/accessories"),
+      ctx,
+    );
+    expect(accessories.status).toBe(200);
+    const accHtml = await accessories.text();
+    expect(accHtml).toContain("Canvas Tote");
+    expect(accHtml).not.toContain("Classic Tee");
+    expect(accHtml).not.toContain("Ceramic Mug");
+    expect(accHtml).not.toContain("Nothing here yet");
   });
 
   test("PDP resolves by id and by 1-based index (sitemap URLs)", async () => {

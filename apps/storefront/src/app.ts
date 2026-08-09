@@ -67,12 +67,15 @@ function resolveProduct(products: Product[], ref: string): Product | undefined {
   return products.find((p) => slugify(p.name) === wanted);
 }
 
-/** Products belonging to a derived collection (all/tshirts/mugs/accessories). */
+/**
+ * Products belonging to a derived collection (all/tshirts/mugs/accessories).
+ * Slugs come from `buildCollections` (PRD §5.2): accessories maps to type=other.
+ */
 function productsInCollection(products: Product[], collectionSlug: string): Product[] {
   if (collectionSlug === "all") return products;
   if (collectionSlug === "tshirts") return products.filter((p) => p.type === "tshirt");
   if (collectionSlug === "mugs") return products.filter((p) => p.type === "mug");
-  if (collectionSlug === "other") return products.filter((p) => p.type === "other");
+  if (collectionSlug === "accessories") return products.filter((p) => p.type === "other");
   return [];
 }
 
